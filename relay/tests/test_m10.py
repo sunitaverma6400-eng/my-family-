@@ -374,7 +374,7 @@ class ReasonsNeverEmpty(unittest.TestCase):
 
     def test_health_reports_version(self):
         c = create_app(router=FakeRouter(), personas=PERSONAS, token="t").test_client()
-        self.assertEqual(c.get("/health").get_json()["version"], "m10i")
+        self.assertEqual(c.get("/health").get_json()["version"], "m11a")
 
 
 class PriorityReserve(unittest.TestCase):

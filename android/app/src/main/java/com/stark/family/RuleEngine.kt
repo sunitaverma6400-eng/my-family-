@@ -456,6 +456,7 @@ class ContextWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             Geo.ensure(app)
             ActivityTracker.start(app)
             Watchdog.check(app)
+            Watchdog.checkWake(app)
             FileTools.purgeTrash(app)
             Thumbs.purgeOld(app)
             Proactive.tick(app)

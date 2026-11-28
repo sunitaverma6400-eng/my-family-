@@ -134,5 +134,34 @@
     "model": "gemini-embedding-001",
     "dims": 256,
     "timeout_s": 12
+  },
+  "stt": {
+    "groq_model": "whisper-large-v3-turbo",
+    "gemini_model": "gemini-flash-lite-latest",
+    "timeout_s": 30
+  },
+  "tts": {
+    "model": "gemini-2.5-flash-preview-tts",
+    "timeout_s": 30,
+    "voices": {
+      "jarvis": "Charon",
+      "friday": "Sulafat",
+      "edith": "Kore",
+      "vision": "Iapetus",
+      "ultron": "Algenib",
+      "dume": "Puck",
+      "u": "Leda",
+      "karen": "Zephyr"
+    },
+    "styles": {
+      "jarvis": "Say this in Hindi, in a calm, formal, slightly dry British-butler tone",
+      "friday": "Say this in Hindi, in a warm, friendly, casual tone",
+      "edith": "Say this in Hindi, in a crisp, efficient, serious tone",
+      "vision": "Say this in Hindi, in a soft, deep, gentle, thoughtful tone",
+      "ultron": "Say this in Hindi, in a sharp, proud, dramatic, sarcastic tone",
+      "dume": "Say this in Hindi, in an eager, funny, clumsy robot-helper tone",
+      "u": "Say this in Hindi, in a shy, small, cute tone",
+      "karen": "Say this in Hindi, in a sweet, cheerful tone"
+    }
   }
 }

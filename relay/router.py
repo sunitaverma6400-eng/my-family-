@@ -463,6 +463,129 @@ class Router:
             return _clean(text), sources[:6], "gemini", model
         raise AllBusy(self._soonest_retry(), errors)
 
+    # ---------- speech to text (Groq Whisper, Gemini audio as fallback) ----------
+    def transcribe(self, audio, mime="audio/wav", language="hi", prompt="", priority=1):
+        """Returns (text, provider, model). Raises AllBusy. `prompt` carries the user's own vocabulary (names, app words)."""
+        sc = self.cfg.get("stt", {})
+        timeout = sc.get("timeout_s", 30)
+        errors = []
+        gm = sc.get("groq_model", "whisper-large-v3-turbo")
+        if self._provider_ready("groq", gm):
+            for _ in range(self.cfg["request"]["max_attempts_per_provider"]):
+                ks = self._pick_key("groq")
+                if ks is None:
+                    errors.append("groq:no_healthy_key")
+                    break
+                data = {"model": gm, "response_format": "json", "temperature": "0"}
+                if language in ("hi", "en"):
+                    data["language"] = language
+                if prompt:
+                    data["prompt"] = prompt[:200]
+                try:
+                    try:
+                        resp = self.transport("https://api.groq.com/openai/v1/audio/transcriptions",
+                                              headers={"Authorization": f"Bearer {ks.key}"},
+                                              files={"file": ("audio.wav", audio, mime)}, data=data, timeout=timeout)
+                    except requests.RequestException as e:
+                        raise _Fail("timeout", detail=type(e).__name__)
+                    if resp.status_code != 200:
+                        b = (getattr(resp, "text", "") or "")[:300].replace(ks.key, "***")
+                        kind, ra = _classify(resp.status_code, resp.headers, b)
+                        raise _Fail(kind, resp.status_code, ra, b)
+                    try:
+                        text = str(resp.json()["text"]).strip()
+                    except (ValueError, KeyError, TypeError, AttributeError):
+                        raise _Fail("empty", resp.status_code, detail="bad stt shape")
+                except _Fail as f:
+                    errors.append(f"groq/{gm}:{f.kind}:{f.status or '-'}")
+                    self._on_failure(ks, gm, f)
+                    if f.kind in ("model", "bad_request") or not self._provider_ready("groq", gm):
+                        break
+                    continue
+                self._on_success(ks)
+                return text, "groq", gm
+        gmodel = sc.get("gemini_model", "gemini-flash-lite-latest")
+        if self._provider_ready("gemini", gmodel):
+            import base64
+            for _ in range(self.cfg["request"]["max_attempts_per_provider"]):
+                ks = self._pick_key("gemini")
+                if ks is None:
+                    errors.append("gemini:no_healthy_key")
+                    break
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{gmodel}:generateContent"
+                body = {"contents": [{"parts": [
+                    {"text": "Transcribe this audio exactly as spoken. Hindi in Devanagari script, English words in Latin letters. Output only the transcript, nothing else."},
+                    {"inlineData": {"mimeType": mime, "data": base64.b64encode(audio).decode("ascii")}}]}],
+                    "generationConfig": {"temperature": 0.0, "maxOutputTokens": 400}}
+                try:
+                    try:
+                        resp = self.transport(url, headers={"x-goog-api-key": ks.key, "Content-Type": "application/json"}, json=body, timeout=timeout)
+                    except requests.RequestException as e:
+                        raise _Fail("timeout", detail=type(e).__name__)
+                    if resp.status_code != 200:
+                        b = (getattr(resp, "text", "") or "")[:300].replace(ks.key, "***")
+                        kind, ra = _classify(resp.status_code, resp.headers, b)
+                        raise _Fail(kind, resp.status_code, ra, b)
+                    try:
+                        text = "".join(p.get("text", "") for p in resp.json()["candidates"][0]["content"]["parts"]).strip()
+                    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+                        raise _Fail("empty", resp.status_code, detail="bad stt shape")
+                except _Fail as f:
+                    errors.append(f"gemini/{gmodel}:{f.kind}:{f.status or '-'}")
+                    self._on_failure(ks, gmodel, f)
+                    if f.kind in ("model", "bad_request") or not self._provider_ready("gemini", gmodel):
+                        break
+                    continue
+                self._on_success(ks)
+                return text, "gemini", gmodel
+        raise AllBusy(self._soonest_retry(), errors)
+
+    # ---------- text to speech (Gemini TTS; the phone falls back to its own Hindi voice) ----------
+    def tts(self, text, voice, style="", priority=1):
+        """Returns (pcm16_base64, sample_rate). Raises AllBusy."""
+        tc = self.cfg.get("tts", {})
+        model = tc.get("model", "gemini-2.5-flash-preview-tts")
+        errors = []
+        if not self._provider_ready("gemini", model):
+            raise AllBusy(self._soonest_retry(), ["gemini:not_ready"])
+        for _ in range(self.cfg["request"]["max_attempts_per_provider"]):
+            ks = self._pick_key("gemini")
+            if ks is None:
+                errors.append("gemini:no_healthy_key")
+                break
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            body = {"contents": [{"parts": [{"text": (style + ": " if style else "") + text}]}],
+                    "generationConfig": {"responseModalities": ["AUDIO"],
+                                         "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+            try:
+                try:
+                    resp = self.transport(url, headers={"x-goog-api-key": ks.key, "Content-Type": "application/json"},
+                                          json=body, timeout=tc.get("timeout_s", 30))
+                except requests.RequestException as e:
+                    raise _Fail("timeout", detail=type(e).__name__)
+                if resp.status_code != 200:
+                    b = (getattr(resp, "text", "") or "")[:300].replace(ks.key, "***")
+                    kind, ra = _classify(resp.status_code, resp.headers, b)
+                    raise _Fail(kind, resp.status_code, ra, b)
+                try:
+                    part = resp.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
+                    data = part["data"]
+                    m = re.search(r"rate=(\d+)", str(part.get("mimeType", "")))
+                    rate = int(m.group(1)) if m else 24000
+                except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+                    raise _Fail("empty", resp.status_code, detail="bad tts shape")
+                if not isinstance(data, str) or len(data) < 100:
+                    raise _Fail("empty", resp.status_code, detail="empty audio")
+            except _Fail as f:
+                errors.append(f"gemini/{model}:{f.kind}:{f.status or '-'}")
+                self._on_failure(ks, model, f)
+                if f.kind in ("model", "bad_request") or not self._provider_ready("gemini", model):
+                    break
+                continue
+            self._on_success(ks)
+            return data, rate
+        raise AllBusy(self._soonest_retry(), errors)
+
     # ---------- embeddings (Gemini batchEmbedContents) ----------
     def embed(self, texts, priority=3):
         """Vectors for short texts (memory retrieval). Returns list of float lists. Raises AllBusy; callers fall back to keywords."""

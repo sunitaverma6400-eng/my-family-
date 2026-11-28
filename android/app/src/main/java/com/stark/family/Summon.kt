@@ -20,7 +20,7 @@ import androidx.core.content.ContextCompat
 
 /** One way to bring the family on screen, used by the Quick Settings tile, the app shortcut and the assistant gesture. */
 object Summon {
-    fun start(ctx: Context, character: String?) {
+    fun start(ctx: Context, character: String?, command: String = "", listen: Boolean = false) {
         val app = ctx.applicationContext
         if (KillSwitch.on(app)) {
             Toast.makeText(app, "⛔ kill switch चालू है। ऐप खोलकर पहले ▶ फिर चालू करो दबाइए।", Toast.LENGTH_LONG).show()
@@ -38,6 +38,8 @@ object Summon {
         Prefs(app).bubbleWanted = true
         val i = Intent(app, OverlayService::class.java).putExtra(OverlayService.EXTRA_OPEN, true)
         if (!character.isNullOrBlank()) i.putExtra(OverlayService.EXTRA_CHARACTER, character)
+        if (command.isNotBlank()) i.putExtra(OverlayService.EXTRA_COMMAND, command)
+        if (listen) i.putExtra(OverlayService.EXTRA_LISTEN, true)
         try {
             ContextCompat.startForegroundService(app, i)
         } catch (e: Exception) {
@@ -99,6 +101,27 @@ class StarkSession(ctx: Context) : VoiceInteractionSession(ctx) {
 /** Every 15 minutes (from the background worker): if the bubble should be running but the system killed it, bring it back. */
 object Watchdog {
     private const val CH = "stark_watchdog"
+
+    /** Same for the "call by name" listener. Android 14 may refuse to start a microphone service from the background: then say so. */
+    fun checkWake(ctx: Context) {
+        val app = ctx.applicationContext
+        val p = Prefs(app)
+        if (!p.wakeOn || WakeService.running || KillSwitch.on(app) || !Ears.hasMic(app)) return
+        if (!WakeService.start(app)) {
+            try {
+                val nm = app.getSystemService(NotificationManager::class.java)
+                nm.createNotificationChannel(NotificationChannel(CH, "Stark बबल की याद", NotificationManager.IMPORTANCE_LOW))
+                val tap = PendingIntent.getActivity(app, 6, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+                nm.notify(
+                    41_002,
+                    android.app.Notification.Builder(app, CH).setSmallIcon(android.R.drawable.ic_dialog_info)
+                        .setContentTitle("नाम से बुलाना रुका हुआ है")
+                        .setContentText("Android बैकग्राउंड से माइक सेवा शुरू नहीं होने देता। ऐप खोल दीजिए, यह फिर चालू हो जाएगा।")
+                        .setContentIntent(tap).setAutoCancel(true).build(),
+                )
+            } catch (_: Exception) { }
+        }
+    }
 
     fun check(ctx: Context) {
         val app = ctx.applicationContext

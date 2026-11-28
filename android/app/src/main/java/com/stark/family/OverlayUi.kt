@@ -63,7 +63,8 @@ private val CARD = Color(0xFF0A0A0A)
 
 /** Placeholder animated avatar: rotating HUD rings in the character colours (art can replace it later). */
 @Composable
-fun Avatar(c: Character, avatarSize: Dp, active: Boolean) {
+fun Avatar(c: Character, avatarSize: Dp, active0: Boolean) {
+    val active = active0 || Speaker.speaking  // rings speed up while the character is speaking
     val t = rememberInfiniteTransition(label = "avatar")
     val spin by t.animateFloat(
         initialValue = 0f, targetValue = 360f,
@@ -100,7 +101,7 @@ fun Avatar(c: Character, avatarSize: Dp, active: Boolean) {
                 )
             }
         }
-        drawCircle(c.accent2, radius = r * 0.27f * pulse)
+        drawCircle(c.accent2, radius = r * (0.27f + 0.13f * Speaker.level) * pulse)  // the middle "mouth" follows the voice
         when (c.id) {
             "vision" -> drawCircle(Color(0xFFF2C14E), radius = r * 0.09f, center = Offset(ctr.x, ctr.y - r * 0.42f))
             "ultron" -> {
@@ -119,6 +120,7 @@ fun OverlayUi(
     onInput: (String) -> Unit, onSend: (String) -> Unit, onPick: (Character) -> Unit,
     onBubbleTap: () -> Unit, onDrag: (Float, Float) -> Unit, onCollapse: () -> Unit, onStop: () -> Unit,
     onKillAll: () -> Unit,
+    onMic: () -> Unit = {},
 ) {
     StarkTheme(ch) {
         when (mode) {
@@ -259,6 +261,7 @@ fun OverlayUi(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { onSend(input) }),
                     )
+                    TextButton(onClick = onMic) { Text(if (Ears.listening) "🔴" else "🎤", fontSize = 20.sp) }
                     if (busy) {
                         TextButton(onClick = onStop) { Text("⏹", color = Color(0xFFFF5D5D), fontSize = 22.sp) }
                     } else {

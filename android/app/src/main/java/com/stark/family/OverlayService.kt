@@ -104,6 +104,8 @@ class OverlayService : Service() {
         const val ACTION_KILL_ALL = "com.stark.family.KILL_ALL"
         const val EXTRA_CHARACTER = "character"
         const val EXTRA_OPEN = "open"
+        const val EXTRA_COMMAND = "command"   // a sentence heard after the character's name ("Friday, chrome kholo")
+        const val EXTRA_LISTEN = "listen"     // only the name was heard: answer "जी, बोलिए" and listen
         @Volatile var taskRunning = false
         private const val CHANNEL = "stark_overlay"
         private const val NOTIF_ID = 11
@@ -185,6 +187,14 @@ class OverlayService : Service() {
         running = true
         intent?.getStringExtra(EXTRA_CHARACTER)?.let { id -> character = Characters.byId(id) }
         if (intent?.getBooleanExtra(EXTRA_OPEN, false) == true) changeMode(Mode.CHAT)
+        val spoken = intent?.getStringExtra(EXTRA_COMMAND)
+        if (!spoken.isNullOrBlank()) {
+            voiceOrigin = true
+            input = spoken
+            send(spoken)
+        } else if (intent?.getBooleanExtra(EXTRA_LISTEN, false) == true) {
+            startListening(greet = true)
+        }
         scope.launch { repo.maintain(prefs.relayUrl, prefs.token); Embeddings.indexNew(applicationContext, prefs.relayUrl, prefs.token) }
         Background.start(applicationContext)
         return START_NOT_STICKY
@@ -245,7 +255,8 @@ class OverlayService : Service() {
                 mode = mode, ch = character, said = said, busy = busy, waking = waking, input = input,
                 results = results, pendingText = pending?.text, hud = hud, onResume = { resume() }, report = report, onRerun = { rerun() },
                 onDecision = { pending?.answer?.complete(it) },
-                onInput = { input = it; scheduleCollapse() },
+                onInput = { input = it; userEdited = true; voiceOrigin = false; scheduleCollapse() },
+                onMic = { if (Ears.listening) voiceJob?.cancel() else startListening() },
                 onSend = { send(it) },
                 onPick = { summon(it) },
                 onBubbleTap = { changeMode(if (mode == Mode.BUBBLE) Mode.PICKER else Mode.BUBBLE) },
@@ -344,10 +355,7 @@ class OverlayService : Service() {
             results.add("✗ $msg")
             return
         }
-        val ask = CompletableDeferred<Boolean>()
-        pending = Pending("नियम सेव करूँ?\n${draft.describe}", ask)
-        collapseJob?.cancel()
-        val yes = try { ask.await() } finally { pending = null }
+        val yes = decide("नियम सेव करूँ?\n${draft.describe}")
         if (yes) {
             RuleRepo.get(applicationContext).save(draft)
             results.add("✓ नियम सेव हुआ (शुरुआत सिर्फ़ सुझाव-मोड में; 🧭 में बदल सकते हैं)")
@@ -364,6 +372,7 @@ class OverlayService : Service() {
         try {
             val r = Research.search(applicationContext, who, query)
             said = Research.format(r)
+            if (!r.degraded && r.refused.isBlank() && r.answer.isNotBlank()) Speaker.speak(applicationContext, who, r.answer)
             results[idx] = if (r.degraded) "✗ खोज नहीं हो पाई" else "✓ खोज पूरी (भरोसा ${(r.confidence * 100).toInt()}%)"
             repo.addEpisode(who, "[खोज] $query", r.answer.take(300), "research")
         } catch (e: CancellationException) {
@@ -383,6 +392,7 @@ class OverlayService : Service() {
             val r = Family.ask(applicationContext, who, question, mem)
             Family.lines(r).forEach { results.add(it) }
             said = r.speech + if (r.sources.isEmpty()) "" else "\nस्रोत: " + r.sources.take(2).joinToString("; ") { it.title.ifBlank { it.url } }
+            if (r.speech.isNotBlank()) Speaker.speak(applicationContext, who, r.speech)
             results[idx] = if (r.honestGap) "✗ पक्का जवाब नहीं मिला" else "✓ परिवार से जवाब मिला (${r.hops} पड़ाव)"
             if (r.report.isNotBlank()) report = r.report
             repo.addEpisode(who, "[परिवार से पूछा] $question", r.speech.take(300), "ask_family")
@@ -395,6 +405,63 @@ class OverlayService : Service() {
 
     private var delegateDepth = 0
     private var currentAsk = ""
+    private var voiceJob: Job? = null
+    private var voiceOrigin = false   // the sentence being handled was spoken, so confirmations can also be answered by voice
+    private var userEdited = false
+
+    /** Mic button / "name only" wake: speak a short greeting if asked, listen, show what was heard, and send it after a moment unless the user edits it. */
+    private fun startListening(greet: Boolean = false) {
+        voiceJob?.cancel()
+        voiceJob = scope.launch {
+            val cid = character.id
+            if (greet) {
+                said = "जी, बोलिए।"
+                Speaker.speak(applicationContext, cid, "जी, बोलिए।")
+                Speaker.awaitDone(4_000)
+            }
+            said = "🎤 सुन रहा हूँ…"
+            val h = Ears.listen(applicationContext)
+            if (h.text.isBlank()) {
+                said = h.error.ifBlank { "कुछ सुनाई नहीं दिया।" }
+                return@launch
+            }
+            voiceOrigin = true
+            userEdited = false
+            input = h.text
+            said = (if (h.note.isNotBlank()) h.note + "\n" else "") + "सुना: " + h.text + "  (ठीक न हो तो नीचे बदल दीजिए)"
+            delay(2_200)
+            if (!userEdited && input == h.text) send(h.text)
+        }
+    }
+
+    /** Asks the user (screen buttons) and, when the request was spoken, reads the question aloud and also accepts a spoken हाँ / नहीं. */
+    private suspend fun decide(text: String): Boolean {
+        val ask = CompletableDeferred<Boolean>()
+        pending = Pending(text, ask)
+        collapseJob?.cancel()
+        var voice: Job? = null
+        if (prefs.voiceOn) {
+            voice = scope.launch {
+                Speaker.speak(applicationContext, character.id, "पूछ रहा हूँ: " + text.take(240))
+                Speaker.awaitDone(15_000)
+                if (voiceOrigin && !ask.isCompleted) {
+                    val h = Ears.listen(applicationContext, 7_000)
+                    when (Ears.yesNo(h.text)) {
+                        true -> ask.complete(true)
+                        false -> ask.complete(false)
+                        null -> { }
+                    }
+                }
+            }
+        }
+        return try {
+            ask.await()
+        } finally {
+            voice?.cancel()
+            pending = null
+            Speaker.stop()
+        }
+    }
 
     /** A character hands a job to the character who is best at it. The helper works inside its own permissions and confirmations. */
     private suspend fun runDelegate(to: String, task: String, from: String) {
@@ -437,7 +504,10 @@ class OverlayService : Service() {
                 tools = emptyList(), context = Tools.context(applicationContext), memory = emptyList(),
                 language = prefs.languageFor(who),
             ) { waking = it }
-            if (r.speech.isNotBlank()) said = r.speech
+            if (r.speech.isNotBlank()) {
+                said = r.speech
+                Speaker.speak(applicationContext, who, r.speech, r.tts)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: RelayClient.RelayException) {
@@ -479,10 +549,7 @@ class OverlayService : Service() {
             }
             val plan = withContext(Dispatchers.IO) { Tools.plan(applicationContext, c, who) }
             if (plan.description.isNotBlank() && (plan.risk != Risk.LOW || Tools.needsConfirm(c))) {
-                val ask = CompletableDeferred<Boolean>()
-                pending = Pending(plan.description, ask)
-                collapseJob?.cancel()
-                val yes = try { ask.await() } finally { pending = null }
+                val yes = decide(plan.description)
                 if (!yes) {
                     results.add("✗ रद्द किया: ${plan.description}")
                     continue
@@ -552,9 +619,7 @@ class OverlayService : Service() {
                 if (hide) delay(280)
             }
             override suspend fun confirm(text: String): Boolean {
-                val ask = CompletableDeferred<Boolean>()
-                pending = Pending(text, ask)
-                return try { ask.await() } finally { pending = null }
+                return decide(text)
             }
             override suspend fun awaitIfPaused() { pauseGate?.await() }
         }
@@ -611,6 +676,8 @@ class OverlayService : Service() {
 
     private fun stopTask() {
         job?.cancel()
+        voiceJob?.cancel()
+        Speaker.stop()
         pauseGate?.cancel()
         busy = false
         waking = false
@@ -643,6 +710,7 @@ class OverlayService : Service() {
                     language = prefs.languageFor(cid),
                 ) { waking = it }
                 said = r.speech.ifBlank { if (r.toolCalls.isEmpty()) "..." else "ठीक है।" }
+                if (r.speech.isNotBlank() && !r.degraded) Speaker.speak(applicationContext, cid, r.speech, r.tts)
                 h.add("user" to t)
                 h.add("assistant" to r.speech)
                 busy = false

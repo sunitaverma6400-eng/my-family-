@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.widget.Toast
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -36,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,6 +106,10 @@ private fun perms(): List<Perm> = listOf(
         "स्क्रीन की चमक बदलना", "'चमक कम कर दो' कहने पर।",
         { Settings.System.canWrite(it) },
         intent = { Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + it.packageName)) },
+    ),
+    Perm(
+        "माइक: बोलकर बात करना", "🎤 दबाकर बोलने और नाम से बुलाने (\"Friday!\") के लिए। आवाज़ फ़ोन में सेव नहीं होती।",
+        { Ears.hasMic(it) }, runtime = arrayOf(Manifest.permission.RECORD_AUDIO),
     ),
     Perm(
         "संपर्क पढ़ना", "'Rahul को कॉल करो' में नाम से नंबर ढूँढने के लिए।",
@@ -327,6 +333,106 @@ fun AssistSettingsScreen(ch: Character, onClose: () -> Unit) {
 
         Section("योजना की जाँच") {
             ToggleRow("Ultron हर जवाब/योजना की कमी देखे", "परिवार से पूछने पर जवाब के बाद Ultron एक तीखी टिप्पणी जोड़ेगा (एक कॉल ज़्यादा लगता है)", review) { review = it; p.ultronReview = it }
+        }
+
+        Section("आवाज़: बोलना और सुनना") {
+            var vOn by remember { mutableStateOf(p.voiceOn) }
+            var vChat by remember { mutableStateOf(p.voiceInChat) }
+            var eng by remember { mutableStateOf(p.voiceEngine) }
+            var spd by remember { mutableFloatStateOf(p.voiceSpeed) }
+            var stt by remember { mutableStateOf(p.sttEngine) }
+            var wake by remember { mutableStateOf(p.wakeOn) }
+            var wScr by remember { mutableStateOf(p.wakeScreenOnly) }
+            var wOff by remember { mutableStateOf(p.wakeOffline) }
+            var wStrict by remember { mutableStateOf(p.wakeStrict) }
+            var vocab by remember { mutableStateOf(p.vocab) }
+            var extra by remember { mutableStateOf(p.wakeExtra) }
+            var voices by remember { mutableStateOf<List<String>>(emptyList()) }
+            var vTick by remember { mutableIntStateOf(0) }
+            LaunchedEffect(Unit) { voices = try { Speaker.voiceNames(ctx) } catch (_: Exception) { emptyList() } }
+
+            ToggleRow("किरदार जवाब बोलकर दें", "हर किरदार की अपनी आवाज़। रोकने के लिए ⏹ दबाइए।", vOn) { vOn = it; p.voiceOn = it; if (!it) Speaker.stop() }
+            ToggleRow("मुख्य चैट में भी बोलें", "", vChat) { vChat = it; p.voiceInChat = it }
+
+            Text("आवाज़ कहाँ से आए:", color = Color(0xFF999999), fontSize = 12.sp)
+            listOf("device" to "फ़ोन की अपनी हिंदी आवाज़ (ऑफ़लाइन, डिफ़ॉल्ट)", "auto" to "बादल की बेहतर आवाज़; न चले तो फ़ोन की").forEach { (v, text) ->
+                Row(Modifier.fillMaxWidth().clickable { eng = v; p.voiceEngine = v }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (eng == v) "🔘" else "⚪", fontSize = 16.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(text, color = if (eng == v) ch.accent else Color(0xFFCCCCCC), fontSize = 13.sp)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("बोलने की रफ़्तार: " + String.format(java.util.Locale.US, "%.1f", spd) + "x", color = Color(0xFFCCCCCC), fontSize = 13.sp)
+                TextButton(onClick = { spd = (spd - 0.1f).coerceAtLeast(0.7f); p.voiceSpeed = spd }) { Text("−", color = ch.accent, fontSize = 18.sp) }
+                TextButton(onClick = { spd = (spd + 0.1f).coerceAtMost(1.4f); p.voiceSpeed = spd }) { Text("+", color = ch.accent, fontSize = 18.sp) }
+            }
+            Text(
+                if (voices.isEmpty()) "फ़ोन में हिंदी आवाज़ का ऑफ़लाइन डेटा नहीं दिख रहा: Settings → Text-to-speech → Google → भाषा → हिंदी (भारत) डाउनलोड कीजिए।"
+                else "हर किरदार की आवाज़ (नाम दबाकर बदलिए, ▶ से सुनिए):",
+                color = Color(0xFF999999), fontSize = 12.sp,
+            )
+            val samples = mapOf(
+                "jarvis" to "जी सर, मैं जार्विस हूँ। बताइए, क्या करना है?", "friday" to "हाय! मैं फ्राइडे हूँ। आज क्या करना है?",
+                "edith" to "एडिथ यहाँ है। सब सिस्टम ठीक हैं।", "vision" to "नमस्ते। मैं विज़न हूँ। कोई सवाल हो तो पूछिए।",
+                "ultron" to "ओह, फिर से आप? चलिए, देखते हैं कितना आसान है।", "dume" to "बीप बीप! डम ई हाज़िर है!",
+                "u" to "बीप। यू भी यहाँ है।", "karen" to "हैलो! मैं केरन हूँ, आपकी मदद के लिए।",
+            )
+            Characters.all.forEach { c ->
+                val cur = if (vTick >= 0) p.voiceName(c.id) else ""
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = {
+                            val opts = listOf("") + voices
+                            p.setVoiceName(c.id, opts[(opts.indexOf(cur) + 1).mod(opts.size)])
+                            vTick++
+                        },
+                    ) { Text(c.name + ": " + (cur.ifEmpty { "अपने-आप" }), color = ch.accent, fontSize = 13.sp) }
+                    TextButton(onClick = { Speaker.speak(ctx, c.id, samples[c.id] ?: "नमस्ते") }) { Text("▶", color = ch.accent, fontSize = 16.sp) }
+                }
+            }
+
+            Text("सुनना (आपकी बात समझना):", color = Color(0xFF999999), fontSize = 12.sp)
+            listOf(
+                "auto" to "Whisper (relay से); न चले तो फ़ोन की पहचान",
+                "whisper" to "सिर्फ़ Whisper (हिंदी + मिली-जुली भाषा में बेहतर)",
+                "device" to "सिर्फ़ फ़ोन की अपनी पहचान",
+            ).forEach { (v, text) ->
+                Row(Modifier.fillMaxWidth().clickable { stt = v; p.sttEngine = v }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (stt == v) "🔘" else "⚪", fontSize = 16.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(text, color = if (stt == v) ch.accent else Color(0xFFCCCCCC), fontSize = 13.sp)
+                }
+            }
+            OutlinedTextField(
+                value = vocab, onValueChange = { vocab = it; p.vocab = it }, singleLine = true,
+                label = { Text("आपके अपने शब्द (कॉमा से अलग)") }, placeholder = { Text("Rahul, Render, Termux") },
+            )
+
+            ToggleRow(
+                "नाम से बुलाना (\"Friday!\")", "माइक की एक सेवा चलती रहती है (सूचना दिखेगी) और बैटरी थोड़ी ज़्यादा लगती है। कुछ फ़ोन हर बार हल्की बीप भी करते हैं; तब इसे बंद रखिए और 🎤 बटन से बात कीजिए।",
+                wake,
+            ) { on ->
+                if (on && !Ears.hasMic(ctx)) {
+                    Toast.makeText(ctx, "पहले ऊपर 'माइक' की अनुमति दीजिए।", Toast.LENGTH_LONG).show()
+                    return@ToggleRow
+                }
+                wake = on
+                p.wakeOn = on
+                if (on) {
+                    if (!WakeService.start(ctx)) Toast.makeText(ctx, "अभी सेवा शुरू नहीं हो पाई; ऐप खुला रखकर फिर कोशिश कीजिए।", Toast.LENGTH_LONG).show()
+                } else {
+                    WakeService.stop(ctx)
+                }
+            }
+            ToggleRow("सिर्फ़ स्क्रीन चालू हो तब सुनो", "बैटरी बचती है (डिफ़ॉल्ट)", wScr) { wScr = it; p.wakeScreenOnly = it }
+            ToggleRow("फ़ोन की ऑफ़लाइन पहचान चुनो (अगर मौजूद हो)", "नेट के बिना, और आपकी आवाज़ बाहर नहीं जाती", wOff) { wOff = it; p.wakeOffline = it }
+            ToggleRow("नाम वाक्य की शुरुआत में हो तभी", "बातचीत में नाम आने से गलती से न बुलाए", wStrict) { wStrict = it; p.wakeStrict = it }
+            OutlinedTextField(
+                value = extra, onValueChange = { extra = it; p.wakeExtra = it },
+                label = { Text("नाम की और वर्तनी (हर पंक्ति में एक किरदार)") }, placeholder = { Text("friday: फ्राइडे, फ्रायडे") },
+                minLines = 2, maxLines = 4,
+            )
         }
 
         Section("जवाब की भाषा") {

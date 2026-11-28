@@ -20,6 +20,7 @@ data class ChatReply(
     val provider: String,
     val model: String,
     val toolCalls: List<ToolCall> = emptyList(),
+    val tts: String = "",
 )
 
 class RelayClient {
@@ -91,7 +92,39 @@ class RelayClient {
         provider = j.optString("provider", ""),
         model = j.optString("model", ""),
         toolCalls = parseCalls(j.optJSONArray("tool_calls")),
+        tts = j.optString("tts", ""),
     )
+
+    /** One attempt with its own time limit and no retries: for speech, where a late answer is useless. null = failed. */
+    private suspend fun postOnce(base: String, path: String, token: String, body: JSONObject, seconds: Long): JSONObject? {
+        val req = try {
+            Request.Builder().url(base.trim().trimEnd('/') + path).header("X-App-Token", token)
+                .post(body.toString().toRequestBody(jsonType)).build()
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        val c = http.newBuilder().callTimeout(seconds, TimeUnit.SECONDS).build()
+        return withContext(Dispatchers.IO) {
+            try {
+                c.newCall(req).execute().use { resp ->
+                    if (resp.code != 200) return@use null
+                    JSONObject(resp.body?.string() ?: return@use null)
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
+    /** Whisper through the relay (Hindi hint + your own vocabulary). */
+    suspend fun stt(base: String, token: String, audioB64: String, language: String, vocab: List<String>): JSONObject? {
+        val body = JSONObject().put("audio_b64", audioB64).put("mime", "audio/wav").put("language", language).put("vocab", JSONArray(vocab))
+        return postOnce(base, "/stt", token, body, 40)
+    }
+
+    /** One sentence in a character's cloud voice (PCM16 base64), or null. */
+    suspend fun ttsQuick(base: String, token: String, character: String, text: String): JSONObject? =
+        postOnce(base, "/tts", token, JSONObject().put("character", character).put("text", text), 30)
 
     /**
      * Same answer as chat(), but words arrive while they are being written (server-sent events). [onDelta] runs on the main

@@ -17,6 +17,8 @@ import requests
 
 import agent as agentmod
 from stream_speech import SpeechStream
+import speech as speechmod
+import tts_prep
 import family as familymod
 import research as researchmod
 import rules as rulesmod
@@ -29,7 +31,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("relay")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "m10i"  # shown at /health: confirms which relay code is actually running
+VERSION = "m11a"  # shown at /health: confirms which relay code is actually running
 
 
 def create_app(router=None, personas=None, token=None):
@@ -303,7 +305,8 @@ def create_app(router=None, personas=None, token=None):
             text = "ठीक है।"
         log.info("chat char=%s tier=%s provider=%s model=%s attempts=%d lang_ok=%s tools=%s ms=%d",
                  cid, tier, res.provider, res.model, res.attempts, lang_ok, [c["name"] for c in calls], (time.time() - t0) * 1000)
-        return dict(speech=text, degraded=False, retry_after_s=0, language_ok=lang_ok,
+        spoken = tts_prep.prepare(text) if (language_ok(text) or norm_lang(language) == "hi") else strip_emoji(text)
+        return dict(speech=text, tts=spoken, degraded=False, retry_after_s=0, language_ok=lang_ok,
                     provider=res.provider, model=res.model, attempts=res.attempts,
                     latency_ms=int((time.time() - t0) * 1000), tool_calls=calls, tool_notes=notes)
 
@@ -355,6 +358,55 @@ def create_app(router=None, personas=None, token=None):
 
         return Response(stream_with_context(gen()), mimetype="text/event-stream",
                         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.post("/stt")
+    def stt():
+        """Speech to text: Groq Whisper (Hindi hint), Gemini audio as fallback. The phone falls back to Android's own recogniser."""
+        if (r := guard()) is not None:
+            return r
+        import base64
+        import binascii
+        data = request.get_json(silent=True) or {}
+        try:
+            audio = base64.b64decode(str(data.get("audio_b64") or ""), validate=True)
+        except (binascii.Error, ValueError):
+            return jsonify(error="bad_audio"), 400
+        if not (2000 <= len(audio) <= 3_000_000):
+            return jsonify(error="bad_audio"), 400
+        lang = str(data.get("language") or "hi").lower()
+        lang = lang if lang in ("hi", "en", "auto") else "hi"
+        vocab = data.get("vocab") if isinstance(data.get("vocab"), list) else []
+        prompt = ", ".join(str(v)[:30] for v in vocab[:30])
+        try:
+            text, prov, model = router.transcribe(audio, str(data.get("mime") or "audio/wav")[:30], lang, prompt)
+        except AllBusy as e:
+            return jsonify(degraded=True, retry_after_s=e.retry_after_s, errors=e.errors[-4:])
+        seconds = max(0.0, (len(audio) - 44) / 32000.0)  # 16 kHz, mono, 16-bit
+        text = speechmod.clean_transcript(text, seconds)
+        log.info("stt provider=%s len=%.1fs chars=%d", prov, seconds, len(text))
+        return jsonify(degraded=False, text=text, provider=prov, model=model)
+
+    @app.post("/tts")
+    def tts_ep():
+        """Text to speech with a character-specific voice and style (Gemini TTS). The phone falls back to its own Hindi voice."""
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        cid = str(data.get("character") or "").lower()
+        if cid not in personas:
+            return jsonify(error="unknown_character"), 404
+        text = str(data.get("text") or "").strip()
+        if not text:
+            return jsonify(error="empty_text"), 400
+        spoken = tts_prep.prepare(text)[:500]
+        cfg = router.cfg.get("tts", {})
+        voice = cfg.get("voices", {}).get(cid, "Kore")
+        style = cfg.get("styles", {}).get(cid, "")
+        try:
+            audio, rate = router.tts(spoken, voice, style)
+        except AllBusy as e:
+            return jsonify(degraded=True, retry_after_s=e.retry_after_s, errors=e.errors[-4:])
+        return jsonify(degraded=False, audio_b64=audio, sample_rate=rate, format="pcm16", voice=voice)
 
     @app.post("/embed")
     def embed():

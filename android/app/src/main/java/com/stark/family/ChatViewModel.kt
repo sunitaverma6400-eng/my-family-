@@ -75,6 +75,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         if (draft == null) list.add(Msg(Kind.NOTE, "✗ $msg")) else ruleDraft = draft
     }
 
+    /** Push-to-talk in the main chat: listens once, then hands the heard text (or the reason it failed) back to the screen. */
+    fun listenOnce(onText: (String) -> Unit, onError: (String) -> Unit) {
+        if (Ears.listening) return
+        viewModelScope.launch {
+            val h = Ears.listen(getApplication<Application>())
+            if (h.text.isNotBlank()) onText(h.text) else onError(h.error.ifBlank { "कुछ सुनाई नहीं दिया।" })
+        }
+    }
+
     /** Research Engine from the chat: visible progress, answer with sources/confidence, saved as a research note. */
     private suspend fun runResearch(query: String, who: String, list: SnapshotStateList<Msg>) {
         val app = getApplication<Application>()
@@ -171,6 +180,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         var meta = "${r.provider} · ${r.model}"
                         if (!r.languageOk) meta += " · ⚠ जवाब चुनी हुई भाषा में पूरा नहीं"
                         if (liveIdx >= 0) list[liveIdx] = Msg(Kind.AI, r.speech, meta) else list.add(Msg(Kind.AI, r.speech, meta))
+                        if (prefs.voiceOn && prefs.voiceInChat && r.speech.isNotBlank()) Speaker.speak(getApplication<Application>(), ch.id, r.speech, r.tts)
                         repo.addEpisode(ch.id, t, r.speech, r.toolCalls.joinToString(",") { it.name })
                         for (c in r.toolCalls.filter { it.name in Tools.MEMORY_NAMES }.take(3)) {
                             if (KillSwitch.on(getApplication<Application>())) {

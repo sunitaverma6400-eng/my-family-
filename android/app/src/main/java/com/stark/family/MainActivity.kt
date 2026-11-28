@@ -234,6 +234,8 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
             )
         }
 
+        val micCtx = androidx.compose.ui.platform.LocalContext.current
+        val micAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = input, onValueChange = { input = it },
@@ -241,7 +243,17 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
                 placeholder = { Text("${ch.name} से बात करें…") },
                 maxLines = 4,
             )
-            Spacer(Modifier.width(8.dp))
+            TextButton(onClick = {
+                if (!Ears.hasMic(micCtx)) {
+                    micAsk.launch(android.Manifest.permission.RECORD_AUDIO)
+                } else {
+                    vm.listenOnce(
+                        onText = { heard -> vm.send(heard); input = "" },
+                        onError = { msg -> android.widget.Toast.makeText(micCtx, "🎤 $msg", android.widget.Toast.LENGTH_SHORT).show() },
+                    )
+                }
+            }) { Text(if (Ears.listening) "🔴" else "🎤", fontSize = 22.sp) }
+            Spacer(Modifier.width(4.dp))
             Button(
                 onClick = { vm.send(input); input = "" },
                 enabled = !vm.busy && input.isNotBlank(),

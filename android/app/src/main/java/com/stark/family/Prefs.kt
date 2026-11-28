@@ -124,6 +124,61 @@ class Prefs(ctx: Context) {
         sp.edit().putString("research_day", today()).putInt("research_used", researchUsedToday() + 1).apply()
     }
 
+    // ---- voice (M11) ----
+    /** Characters speak their replies aloud. */
+    var voiceOn: Boolean
+        get() = sp.getBoolean("voice_on", true)
+        set(v) { sp.edit().putBoolean("voice_on", v).apply() }
+
+    var voiceInChat: Boolean
+        get() = sp.getBoolean("voice_in_chat", true)
+        set(v) { sp.edit().putBoolean("voice_in_chat", v).apply() }
+
+    /** "device" = the phone's own Hindi voice (works offline); "auto" = the relay's cloud voice first, the phone's voice if it fails. */
+    var voiceEngine: String
+        get() = sp.getString("voice_engine", "device").let { if (it == "auto") "auto" else "device" }
+        set(v) { sp.edit().putString("voice_engine", if (v == "auto") "auto" else "device").apply() }
+
+    var voiceSpeed: Float
+        get() = sp.getFloat("voice_speed", 1.0f).coerceIn(0.7f, 1.4f)
+        set(v) { sp.edit().putFloat("voice_speed", v.coerceIn(0.7f, 1.4f)).apply() }
+
+    fun voiceName(id: String): String = sp.getString("voice_$id", "") ?: ""
+    fun setVoiceName(id: String, v: String) { sp.edit().putString("voice_$id", v).apply() }
+
+    /** "auto" = Whisper through the relay, the phone's recogniser if that fails; "whisper"; "device". */
+    var sttEngine: String
+        get() = sp.getString("stt_engine", "auto").let { if (it == "whisper" || it == "device") it!! else "auto" }
+        set(v) { sp.edit().putString("stt_engine", if (v == "whisper" || v == "device") v else "auto").apply() }
+
+    /** Words the recogniser should expect (names, apps, things you say): comma separated. */
+    var vocab: String
+        get() = sp.getString("vocab", "") ?: ""
+        set(v) { sp.edit().putString("vocab", v.take(400)).apply() }
+
+    /** Calling the characters by name. Off by default (it keeps the microphone service running). */
+    var wakeOn: Boolean
+        get() = sp.getBoolean("wake_on", false)
+        set(v) { sp.edit().putBoolean("wake_on", v).apply() }
+
+    var wakeScreenOnly: Boolean
+        get() = sp.getBoolean("wake_screen_only", true)
+        set(v) { sp.edit().putBoolean("wake_screen_only", v).apply() }
+
+    var wakeOffline: Boolean
+        get() = sp.getBoolean("wake_offline", true)
+        set(v) { sp.edit().putBoolean("wake_offline", v).apply() }
+
+    /** Only react when the name is at the start of the sentence (fewer false triggers). */
+    var wakeStrict: Boolean
+        get() = sp.getBoolean("wake_strict", true)
+        set(v) { sp.edit().putBoolean("wake_strict", v).apply() }
+
+    /** Extra spellings, one line per character: "friday: फ्राइडे, फ्रायडे". */
+    var wakeExtra: String
+        get() = sp.getString("wake_extra", "") ?: ""
+        set(v) { sp.edit().putString("wake_extra", v.take(600)).apply() }
+
     /** Reply language: hi (Devanagari Hindi, default), en, hinglish (Roman), auto (mirror the user). A character can override it. */
     var language: String
         get() = sp.getString("lang", "hi").let { if (it in LANGS) it!! else "hi" }
