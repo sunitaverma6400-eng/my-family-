@@ -61,9 +61,24 @@ private val FG = Color(0xFFEDEDED)
 private val DIM = Color(0xFF8A8A8A)
 private val CARD = Color(0xFF0A0A0A)
 
-/** Placeholder animated avatar: rotating HUD rings in the character colours (art can replace it later). */
+/**
+ * One character, drawn in the look that is right for this place and this phone right now:
+ * stylized (light), hologram (shader), or realistic 3D. [spot] says where it is shown (the floating bubble always stays light,
+ * lists use the lighter looks); [force] shows one look regardless of auto-quality (used by the settings preview).
+ */
 @Composable
-fun Avatar(c: Character, avatarSize: Dp, active0: Boolean) {
+fun Avatar(c: Character, avatarSize: Dp, active0: Boolean, spot: Spot = Spot.LIST, force: LookMode? = null) {
+    val look = rememberLook(c.id, spot, avatarSize.value, force)
+    when (look.mode) {
+        LookMode.STYLIZED -> StylizedAvatar(c, avatarSize, active0)
+        LookMode.HOLOGRAM -> HoloAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, spot == Spot.MAIN)
+        LookMode.REALISTIC -> RealAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, look.lod, spot == Spot.MAIN)
+    }
+}
+
+/** The stylized look: rotating HUD rings in the character colours (light on battery; the default for the bubble). */
+@Composable
+fun StylizedAvatar(c: Character, avatarSize: Dp, active0: Boolean) {
     val active = active0 || Speaker.speaking  // rings speed up while the character is speaking
     val still = LocalStarkTheme.current.reduceMotion  // "reduce motion": the rings barely move
     val t = rememberInfiniteTransition(label = "avatar")
@@ -123,6 +138,7 @@ fun OverlayUi(
     onKillAll: () -> Unit,
     onRoomMode: () -> Unit = {},
     onMic: () -> Unit = {},
+    onLook: () -> Unit = {},
 ) {
     StarkTheme(ch) {
         when (mode) {
@@ -137,7 +153,7 @@ fun OverlayUi(
                         }
                     },
                 contentAlignment = Alignment.Center,
-            ) { Avatar(ch, 52.dp, false) }
+            ) { Avatar(ch, 52.dp, false, Spot.BUBBLE) }
 
             Mode.PICKER -> Column(
                 Modifier.width(300.dp).clip(RoundedCornerShape(20.dp)).background(CARD)
@@ -150,7 +166,7 @@ fun OverlayUi(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Characters.all.forEach { c ->
                         Column(Modifier.clickable { onPick(c) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Avatar(c, 52.dp, false)
+                            Avatar(c, 52.dp, false, Spot.BUBBLE)
                             Text(c.name, color = c.accent, fontSize = 12.sp)
                         }
                     }
@@ -162,7 +178,7 @@ fun OverlayUi(
                     .border(1.dp, ch.accent, RoundedCornerShape(18.dp)).padding(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(ch, 40.dp, true)
+                    Avatar(ch, 40.dp, true, Spot.MAIN)
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text("${ch.name} · क़दम ${hud.step}/${hud.max}${if (hud.sending) "  📤 स्क्रीन relay को" else ""}", color = ch.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Text(hud.line.ifBlank { "काम कर रहा हूँ…" }, color = FG, fontSize = 13.sp, maxLines = 2)
@@ -192,13 +208,18 @@ fun OverlayUi(
                 }
             }
 
-            Mode.CHAT -> Column(
+            Mode.CHAT -> {
+              val look = rememberLook(ch.id, Spot.MAIN, 120f)
+              val stage = look.mode != LookMode.STYLIZED
+              Column(
                 Modifier.width(300.dp).clip(RoundedCornerShape(20.dp)).background(CARD)
                     .border(1.dp, ch.accent, RoundedCornerShape(20.dp)).padding(12.dp),
-            ) {
+              ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(ch, 64.dp, busy)
-                    Spacer(Modifier.width(10.dp))
+                    if (!stage) {
+                        Avatar(ch, 64.dp, busy, Spot.MAIN)
+                        Spacer(Modifier.width(10.dp))
+                    }
                     Column(Modifier.weight(1f)) {
                         Text(ch.name, color = ch.accent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text(
@@ -209,10 +230,20 @@ fun OverlayUi(
                             },
                             color = DIM, fontSize = 12.sp,
                         )
+                        Text(
+                            "🔮 " + look.mode.label + if (look.mode != look.requested) " ⚠" else "",
+                            color = ch.accent, fontSize = 11.sp,
+                            modifier = Modifier.clickable { onLook() }.padding(top = 2.dp),
+                        )
                     }
                     TextButton(onClick = onRoomMode) { Text("🏠", fontSize = 16.sp) }
                     TextButton(onClick = onKillAll) { Text("⛔", fontSize = 16.sp) }
                     TextButton(onClick = onCollapse) { Text("✕", color = DIM, fontSize = 18.sp) }
+                }
+                if (stage) {
+                    Box(Modifier.fillMaxWidth().padding(top = 2.dp), contentAlignment = Alignment.Center) {
+                        Avatar(ch, 120.dp, busy, Spot.MAIN)
+                    }
                 }
                 if (report != null) {
                     Box(Modifier.padding(top = 8.dp).heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
@@ -271,6 +302,7 @@ fun OverlayUi(
                         TextButton(onClick = { onSend(input) }) { Text("➤", color = ch.accent, fontSize = 22.sp) }
                     }
                 }
+              }
             }
         }
     }

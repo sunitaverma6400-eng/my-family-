@@ -133,14 +133,8 @@ private fun HoloTable(tk: ThemeTokens, ids: List<String>) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ids.forEach { Avatar(Characters.byId(it), 40.dp, false) }
         }
-        Canvas(Modifier.fillMaxWidth().height(34.dp)) {
-            val w = size.width
-            val h = size.height
-            drawOval(
-                tk.accent.copy(alpha = 0.55f), topLeft = Offset(w * 0.08f, h * 0.15f), size = Size(w * 0.84f, h * 0.7f),
-                style = Stroke(width = 2.dp.toPx()),
-            )
-            drawOval(tk.accent2.copy(alpha = 0.22f), topLeft = Offset(w * 0.2f, h * 0.3f), size = Size(w * 0.6f, h * 0.4f))
-        }
+        val ctx = LocalContext.current
+        val holo = Looks.rev >= 0 && ids.any { Looks.requested(ctx, it) != LookMode.STYLIZED }
+        HoloPad(tk.accent, tk.accent2, holo)
     }
 }

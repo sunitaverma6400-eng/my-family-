@@ -264,6 +264,7 @@ class OverlayService : Service() {
                 onCollapse = { changeMode(Mode.BUBBLE) },
                 onStop = { stopTask() },
                 onRoomMode = { said = "🏠 परिवार का कमरा: " + Room.cycleMode(applicationContext) },
+                onLook = { said = "🔮 " + character.name + " का रूप: " + Looks.cycle(applicationContext, character.id) },
                 onKillAll = { KillSwitch.activate(applicationContext, stopService = false); stopTask(); stopSelf() },
             )
         }

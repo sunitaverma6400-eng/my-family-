@@ -363,4 +363,30 @@ class Prefs(ctx: Context) {
     fun themeOverride(id: String): String = sp.getString("theme_override_$id", "") ?: ""
 
     fun setThemeOverride(id: String, json: String) { sp.edit().putString("theme_override_$id", json).apply() }
+
+    // ---- Looks (M15): stylized / hologram / realistic 3D ----
+    /** The look for every character without its own choice: "stylized", "hologram" or "realistic". */
+    var lookMode: String
+        get() = sp.getString("look_mode", "stylized") ?: "stylized"
+        set(v) { sp.edit().putString("look_mode", v).apply() }
+
+    /** One character's own look: "" = default (Jarvis, Ultron and Vision start as holograms), "global" = follow the global look, or a mode name. */
+    fun lookOverride(id: String): String = sp.getString("look_override_$id", "") ?: ""
+
+    fun setLookOverride(id: String, v: String) { sp.edit().putString("look_override_$id", v).apply() }
+
+    /** Lets the app lower the look by itself on weak phones, battery saver, low battery, heat, or when drawing is too slow. */
+    var autoQuality: Boolean
+        get() = sp.getBoolean("look_auto_quality", true)
+        set(v) { sp.edit().putBoolean("look_auto_quality", v).apply() }
+
+    /** Highest frames per second for hologram / 3D drawing. 0 = automatic (30, or 20 on low battery). */
+    var fpsCap: Int
+        get() = sp.getInt("look_fps_cap", 0).let { if (it == 0 || it in 10..60) it else 0 }
+        set(v) { sp.edit().putInt("look_fps_cap", v).apply() }
+
+    /** Use your own assets/models/<id>.glb files in the realistic mode when they exist. */
+    var useModels: Boolean
+        get() = sp.getBoolean("look_use_models", true)
+        set(v) { sp.edit().putBoolean("look_use_models", v).apply() }
 }

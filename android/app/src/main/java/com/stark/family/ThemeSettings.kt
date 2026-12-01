@@ -83,6 +83,7 @@ fun ThemeSettingsScreen(onClose: () -> Unit) {
             ) { effects = it; p.effectsOn = it; Themes.bump() }
             Toggle("ऐप Tower से खुले", "बंद करने पर ऐप सीधे चैट पर खुलेगा।", home) { home = it; p.towerHome = it }
         }
+        LookPanel()
         Panel("आवाज़ें और कंपन") {
             Toggle("किरदार के हिसाब से कंपन", "किरदार बदलने, जवाब आने, गड़बड़ होने पर हल्का कंपन। हर किरदार का अपना पैटर्न।", haptics) { haptics = it; p.hapticsOn = it }
             Toggle("छोटी आवाज़ें", "बदलने/जवाब/गड़बड़ पर छोटी धुन। किरदार के बोलते समय कभी नहीं बजती।", sounds) { sounds = it; p.soundsOn = it }

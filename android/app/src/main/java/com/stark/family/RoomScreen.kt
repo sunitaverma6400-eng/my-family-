@@ -136,10 +136,13 @@ fun RoomScreen(vm: ChatViewModel, onClose: () -> Unit) {
                             Box(
                                 Modifier.clip(RoundedCornerShape(40.dp))
                                     .border(if (speaking) 2.dp else 0.dp, if (speaking) c.accent else Color.Transparent, RoundedCornerShape(40.dp)),
-                            ) { Avatar(c, if (mode == "chat") 36.dp else if (speaking) 64.dp else 48.dp, speaking) }
+                            ) { Avatar(c, if (mode == "chat") 36.dp else if (speaking) 64.dp else 48.dp, speaking, if (speaking) Spot.MAIN else Spot.LIST) }
                             Text(c.name, color = if (speaking) c.accent else DIM, fontSize = 11.sp, fontWeight = if (speaking) FontWeight.Bold else FontWeight.Normal)
                         }
                     }
+                }
+                if (mode == "voice" || mode == "both") {
+                    HoloPad(ch.accent, ch.accent2, Looks.requested(ctx, sc.participants.firstOrNull() ?: "jarvis") != LookMode.STYLIZED, Modifier.padding(horizontal = 24.dp))
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
