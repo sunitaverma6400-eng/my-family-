@@ -24,6 +24,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +46,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -74,7 +74,7 @@ data class ThemeTokens(
     val motionSpeed: Float, val motionStyle: String, val loader: String, val haptic: String, val tone: String,
     val reduceMotion: Boolean, val effects: Boolean, val textScale: Float,
 ) {
-    fun shape(extra: Int = 0): Shape {
+    fun shape(extra: Int = 0): CornerBasedShape {
         val r = (radius + extra).coerceAtLeast(0).dp
         return if (shapeStyle == "cut") CutCornerShape(r) else RoundedCornerShape(r)
     }
