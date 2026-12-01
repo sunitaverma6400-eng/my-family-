@@ -1,0 +1,38 @@
+{
+  "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
+  "id": "edith",
+  "title": "Edith · बर्फ़ीला स्कैनर",
+  "palette": {
+    "accent": "#7FD0FF",
+    "accent2": "#FF6B6B",
+    "bg": "#05090D",
+    "bg2": "#0B141C",
+    "card": "#0F1B25",
+    "fg": "#E8F1F7",
+    "dim": "#8CA3B3",
+    "error": "#FF6B6B",
+    "outline": "#2A4256"
+  },
+  "type": {
+    "family": "condensed",
+    "asset": "Rajdhani-Medium.ttf",
+    "weight": 500
+  },
+  "shape": {
+    "style": "cut",
+    "radius": 6,
+    "border": 1.0,
+    "hud_lines": true,
+    "glow": 0.3,
+    "scan": true
+  },
+  "motion": {
+    "style": "snap",
+    "speed": 1.4
+  },
+  "sound": {
+    "tone": "click"
+  },
+  "haptic": "tick",
+  "loader": "scan"
+}

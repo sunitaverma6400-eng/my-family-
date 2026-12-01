@@ -1,0 +1,38 @@
+{
+  "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
+  "id": "jarvis",
+  "title": "Jarvis · गहरा नीला HUD",
+  "palette": {
+    "accent": "#2BB8FF",
+    "accent2": "#8FE3FF",
+    "bg": "#020A12",
+    "bg2": "#06182A",
+    "card": "#0A1E30",
+    "fg": "#E6F6FF",
+    "dim": "#8DB2C8",
+    "error": "#FF7A7A",
+    "outline": "#1B4F73"
+  },
+  "type": {
+    "family": "sans",
+    "asset": "Orbitron-Regular.ttf",
+    "weight": 400
+  },
+  "shape": {
+    "style": "round",
+    "radius": 22,
+    "border": 1.0,
+    "hud_lines": true,
+    "glow": 0.55,
+    "scan": false
+  },
+  "motion": {
+    "style": "smooth",
+    "speed": 1.0
+  },
+  "sound": {
+    "tone": "chime"
+  },
+  "haptic": "soft",
+  "loader": "rings"
+}

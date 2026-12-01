@@ -65,15 +65,16 @@ private val CARD = Color(0xFF0A0A0A)
 @Composable
 fun Avatar(c: Character, avatarSize: Dp, active0: Boolean) {
     val active = active0 || Speaker.speaking  // rings speed up while the character is speaking
+    val still = LocalStarkTheme.current.reduceMotion  // "reduce motion": the rings barely move
     val t = rememberInfiniteTransition(label = "avatar")
     val spin by t.animateFloat(
         initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(if (active) 2200 else 9000, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(if (still) 3_600_000 else if (active) 2200 else 9000, easing = LinearEasing)),
         label = "spin",
     )
     val pulse by t.animateFloat(
         initialValue = 0.85f, targetValue = 1.12f,
-        animationSpec = infiniteRepeatable(tween(if (active) 450 else 1800), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(if (still) 3_600_000 else if (active) 450 else 1800), RepeatMode.Reverse),
         label = "pulse",
     )
     Canvas(Modifier.size(avatarSize)) {
@@ -120,6 +121,7 @@ fun OverlayUi(
     onInput: (String) -> Unit, onSend: (String) -> Unit, onPick: (Character) -> Unit,
     onBubbleTap: () -> Unit, onDrag: (Float, Float) -> Unit, onCollapse: () -> Unit, onStop: () -> Unit,
     onKillAll: () -> Unit,
+    onRoomMode: () -> Unit = {},
     onMic: () -> Unit = {},
 ) {
     StarkTheme(ch) {
@@ -208,6 +210,7 @@ fun OverlayUi(
                             color = DIM, fontSize = 12.sp,
                         )
                     }
+                    TextButton(onClick = onRoomMode) { Text("🏠", fontSize = 16.sp) }
                     TextButton(onClick = onKillAll) { Text("⛔", fontSize = 16.sp) }
                     TextButton(onClick = onCollapse) { Text("✕", color = DIM, fontSize = 18.sp) }
                 }

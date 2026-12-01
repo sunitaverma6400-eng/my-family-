@@ -1,352 +1,363 @@
 {
- "_note": "Source of truth for phone tools: schema text shown to the model, risk, and which character may use which tool. The app re-checks risk in its own code.",
- "tools": {
-  "set_alarm": {
-   "risk": "low",
-   "desc": "किसी समय का अलार्म लगाना",
-   "args": "{\"hour\": 0-23, \"minute\": 0-59, \"label\": \"छोटा नाम (वैकल्पिक)\"}"
+  "_note": "Source of truth for phone tools: schema text shown to the model, risk, and which character may use which tool. The app re-checks risk in its own code.",
+  "tools": {
+    "set_alarm": {
+      "risk": "low",
+      "desc": "किसी समय का अलार्म लगाना",
+      "args": "{\"hour\": 0-23, \"minute\": 0-59, \"label\": \"छोटा नाम (वैकल्पिक)\"}"
+    },
+    "set_timer": {
+      "risk": "low",
+      "desc": "कुछ देर का टाइमर लगाना",
+      "args": "{\"seconds\": 1-86400, \"label\": \"वैकल्पिक\"}"
+    },
+    "set_reminder": {
+      "risk": "low",
+      "desc": "किसी समय पर किसी बात की याद दिलाना",
+      "args": "{\"hour\": 0-23, \"minute\": 0-59, \"text\": \"क्या याद दिलाना है\"}"
+    },
+    "open_app": {
+      "risk": "low",
+      "desc": "फ़ोन का कोई ऐप खोलना",
+      "args": "{\"app\": \"ऐप का नाम, जैसे YouTube\"}"
+    },
+    "torch": {
+      "risk": "low",
+      "desc": "टॉर्च चालू या बंद करना",
+      "args": "{\"on\": true या false}"
+    },
+    "call_contact": {
+      "risk": "high",
+      "desc": "किसी संपर्क को कॉल करना (हर बार उपयोगकर्ता से पूछकर)",
+      "args": "{\"contact\": \"संपर्क का नाम या नंबर\"}"
+    },
+    "remember_fact": {
+      "risk": "low",
+      "desc": "उपयोगकर्ता के बारे में कोई स्थायी बात याददाश्त में सहेजना",
+      "args": "{\"fact\": \"एक वाक्य में बात\", \"importance\": 1-5}"
+    },
+    "screen_task": {
+      "risk": "low",
+      "desc": "फ़ोन की स्क्रीन पर ख़ुद ऐप खोलकर, स्क्रॉल/टैप करके कुछ देखना, खोजना या जाँचना और रिपोर्ट देना (कुछ बदलने से पहले उपयोगकर्ता से हमेशा पूछा जाता है)",
+      "args": "{\"goal\": \"पूरा काम एक-दो वाक्य में\"}"
+    },
+    "set_dnd": {
+      "risk": "low",
+      "desc": "Do Not Disturb (ख़लल मत डालो) चालू या बंद करना",
+      "args": "{\"on\": true या false}"
+    },
+    "set_volume": {
+      "risk": "low",
+      "desc": "आवाज़ का स्तर तय करना",
+      "args": "{\"stream\": \"media|ring|alarm|notification\", \"percent\": 0-100}"
+    },
+    "wifi_panel": {
+      "risk": "low",
+      "desc": "Wi-Fi/इंटरनेट का पैनल खोलना (Android अपने-आप Wi-Fi चालू नहीं करने देता; स्विच उपयोगकर्ता दबाता है)",
+      "args": "{}"
+    },
+    "propose_rule": {
+      "risk": "low",
+      "desc": "उपयोगकर्ता ने कोई नियम सिखाया ('जब X हो तब Y करो') तो उसे नियम-प्रस्ताव में बदलवाना; नियम तभी बनता है जब उपयोगकर्ता मंज़ूर करे",
+      "args": "{\"teaching\": \"उपयोगकर्ता के अपने शब्द, ज्यों के त्यों\"}"
+    },
+    "battery_saver": {
+      "risk": "low",
+      "desc": "बैटरी सेवर की सेटिंग खोलना (चालू करने का स्विच उपयोगकर्ता दबाता है)",
+      "args": "{}"
+    },
+    "research": {
+      "risk": "low",
+      "desc": "इंटरनेट पर खोजकर, स्रोत और भरोसे के साथ जानकारी लाना (ताज़ा ख़बर, दाम, तथ्य, जो तुम्हें पक्का पता नहीं)",
+      "args": "{\"query\": \"क्या खोजना है, एक साफ़ वाक्य (निजी जानकारी बिना)\"}"
+    },
+    "ask_family": {
+      "risk": "low",
+      "desc": "किसी बात पर परिवार के दूसरे किरदार से पूछना (जिसका वह जानकार हो); ज़रूरत पड़े तो वे इंटरनेट भी खोजते हैं",
+      "args": "{\"question\": \"सवाल एक-दो वाक्य में\"}"
+    },
+    "add_calendar_event": {
+      "risk": "low",
+      "desc": "कैलेंडर में घटना जोड़ना (कैलेंडर भरा हुआ खुलता है; सेव आप दबाएँगे)",
+      "args": "{\"title\": \"नाम\", \"date\": \"YYYY-MM-DD\", \"hour\": 0-23, \"minute\": 0-59, \"duration_min\": मिनट}"
+    },
+    "set_brightness": {
+      "risk": "low",
+      "desc": "स्क्रीन की चमक बदलना",
+      "args": "{\"percent\": 0-100}"
+    },
+    "bluetooth_panel": {
+      "risk": "low",
+      "desc": "Bluetooth की सेटिंग खोलना (स्विच उपयोगकर्ता दबाएगा)",
+      "args": "{}"
+    },
+    "device_info": {
+      "risk": "low",
+      "desc": "फ़ोन की जानकारी बताना: बैटरी, स्टोरेज, नेटवर्क",
+      "args": "{\"what\": \"battery|storage|network|all\"}"
+    },
+    "copy_text": {
+      "risk": "low",
+      "desc": "कोई पाठ क्लिपबोर्ड में कॉपी करना",
+      "args": "{\"text\": \"जो कॉपी करना है\"}"
+    },
+    "media_control": {
+      "risk": "low",
+      "desc": "चल रहे संगीत/मीडिया को play, pause, next या previous करना",
+      "args": "{\"action\": \"play|pause|next|previous\"}"
+    },
+    "recall": {
+      "risk": "low",
+      "desc": "याददाश्त में खोजना (तथ्य, पुरानी बातें, नोट्स)",
+      "args": "{\"query\": \"क्या याद करना है\"}"
+    },
+    "usage_stats": {
+      "risk": "low",
+      "desc": "पिछले दिनों किस ऐप पर कितना समय गया (सबसे ज़्यादा इस्तेमाल हुए ऐप)",
+      "args": "{\"days\": 1-7}"
+    },
+    "read_notifications": {
+      "risk": "high",
+      "desc": "हाल के नोटिफ़िकेशन पढ़ना और सारांश बताना (हर बार उपयोगकर्ता से पूछकर)",
+      "args": "{\"limit\": 1-20}"
+    },
+    "dismiss_notifications": {
+      "risk": "high",
+      "desc": "किसी ऐप के नोटिफ़िकेशन हटाना (पूछकर)",
+      "args": "{\"app\": \"ऐप का नाम\"}"
+    },
+    "send_sms": {
+      "risk": "high",
+      "desc": "SMS भेजना (पूरा संदेश पढ़कर सुनाया जाएगा, हर बार उपयोगकर्ता से पूछकर)",
+      "args": "{\"contact\": \"नाम या नंबर\", \"text\": \"संदेश\"}"
+    },
+    "send_whatsapp": {
+      "risk": "high",
+      "desc": "WhatsApp संदेश तैयार करना (भेजने का बटन उपयोगकर्ता दबाएगा, हर बार पूछकर)",
+      "args": "{\"contact\": \"नाम या नंबर\", \"text\": \"संदेश\"}"
+    },
+    "share_text": {
+      "risk": "high",
+      "desc": "कोई पाठ किसी ऐप में साझा करना (साझा करने का चुनाव उपयोगकर्ता करेगा, पूछकर)",
+      "args": "{\"text\": \"साझा करने का पाठ\"}"
+    },
+    "clear_cache": {
+      "risk": "high",
+      "desc": "इस ऐप का कैश साफ़ करना और फ़ोन की स्टोरेज-सेटिंग खोलना (पूछकर)",
+      "args": "{}"
+    },
+    "edit_rule": {
+      "risk": "high",
+      "desc": "किसी बने हुए नियम को चालू/बंद करना या हटाना (पूछकर)",
+      "args": "{\"name\": \"नियम का नाम\", \"action\": \"enable|disable|delete\"}"
+    },
+    "delegate": {
+      "risk": "low",
+      "desc": "किसी दूसरे किरदार को उसके हुनर का काम सौंपना; वह अपनी अनुमतियों और पुष्टि के नियमों में काम करेगा",
+      "args": "{\"to\": \"jarvis|friday|edith|vision|ultron|dume|u|karen\", \"task\": \"काम एक-दो वाक्य में\"}"
+    },
+    "camera_look": {
+      "risk": "high",
+      "desc": "कैमरे से तस्वीर लेकर उसमें लिखा पढ़ना (OCR) या चीज़ पहचानना। तस्वीर सिर्फ़ उपयोगकर्ता के relay और LLM को जाती है (हर बार पूछकर)",
+      "args": "{\"mode\": \"ocr|identify|ask\", \"question\": \"क्या देखना है (वैकल्पिक)\"}"
+    },
+    "reply_notification": {
+      "risk": "high",
+      "desc": "किसी ऐप की आई हुई सूचना का जवाब देना (जैसे WhatsApp/SMS का quick reply; हर बार पूछकर)",
+      "args": "{\"app\": \"ऐप का नाम\", \"text\": \"जवाब\"}"
+    },
+    "find_file": {
+      "risk": "low",
+      "desc": "फ़ोन में फ़ाइल ढूँढना (Downloads, Documents, Pictures आदि में नाम से)",
+      "args": "{\"name\": \"फ़ाइल का नाम या उसका हिस्सा\"}"
+    },
+    "organise_downloads": {
+      "risk": "high",
+      "desc": "Downloads की फ़ाइलों को प्रकार के हिसाब से फ़ोल्डरों में रखना (कुछ मिटता नहीं; वापस हो सकता है; पूछकर)",
+      "args": "{}"
+    },
+    "undo_organise": {
+      "risk": "high",
+      "desc": "पिछली बार की 'Downloads सजाना' कार्रवाई वापस करना (पूछकर)",
+      "args": "{}"
+    },
+    "delete_file": {
+      "risk": "high",
+      "desc": "फ़ाइल हटाना: वह सीधे मिटती नहीं, कचरे के फ़ोल्डर में 30 दिन रहती है और वापस आ सकती है (पूछकर)",
+      "args": "{\"name\": \"फ़ाइल का पूरा नाम\"}"
+    },
+    "restore_file": {
+      "risk": "high",
+      "desc": "कचरे में गई फ़ाइल वापस लाना (पूछकर)",
+      "args": "{\"name\": \"फ़ाइल का नाम\"}"
+    },
+    "search_in_app": {
+      "risk": "low",
+      "desc": "किसी ऐप को खोलकर उसके अंदर की खोज में कुछ ढूँढना (तुम स्क्रीन पर चलोगे; कुछ बदलने से पहले पूछा जाएगा)",
+      "args": "{\"app\": \"ऐप का नाम\", \"query\": \"क्या खोजना है\"}"
+    },
+    "add_note": {
+      "risk": "low",
+      "desc": "फ़ोन की याददाश्त में एक नोट या डायरी की प्रविष्टि सहेजना (उपयोगकर्ता Memory स्क्रीन में देख और मिटा सकता है)",
+      "args": "{\"text\": \"नोट का पाठ\", \"kind\": \"note या journal\"}"
+    }
   },
-  "set_timer": {
-   "risk": "low",
-   "desc": "कुछ देर का टाइमर लगाना",
-   "args": "{\"seconds\": 1-86400, \"label\": \"वैकल्पिक\"}"
-  },
-  "set_reminder": {
-   "risk": "low",
-   "desc": "किसी समय पर किसी बात की याद दिलाना",
-   "args": "{\"hour\": 0-23, \"minute\": 0-59, \"text\": \"क्या याद दिलाना है\"}"
-  },
-  "open_app": {
-   "risk": "low",
-   "desc": "फ़ोन का कोई ऐप खोलना",
-   "args": "{\"app\": \"ऐप का नाम, जैसे YouTube\"}"
-  },
-  "torch": {
-   "risk": "low",
-   "desc": "टॉर्च चालू या बंद करना",
-   "args": "{\"on\": true या false}"
-  },
-  "call_contact": {
-   "risk": "high",
-   "desc": "किसी संपर्क को कॉल करना (हर बार उपयोगकर्ता से पूछकर)",
-   "args": "{\"contact\": \"संपर्क का नाम या नंबर\"}"
-  },
-  "remember_fact": {
-   "risk": "low",
-   "desc": "उपयोगकर्ता के बारे में कोई स्थायी बात याददाश्त में सहेजना",
-   "args": "{\"fact\": \"एक वाक्य में बात\", \"importance\": 1-5}"
-  },
-  "screen_task": {
-   "risk": "low",
-   "desc": "फ़ोन की स्क्रीन पर ख़ुद ऐप खोलकर, स्क्रॉल/टैप करके कुछ देखना, खोजना या जाँचना और रिपोर्ट देना (कुछ बदलने से पहले उपयोगकर्ता से हमेशा पूछा जाता है)",
-   "args": "{\"goal\": \"पूरा काम एक-दो वाक्य में\"}"
-  },
-  "set_dnd": {
-   "risk": "low",
-   "desc": "Do Not Disturb (ख़लल मत डालो) चालू या बंद करना",
-   "args": "{\"on\": true या false}"
-  },
-  "set_volume": {
-   "risk": "low",
-   "desc": "आवाज़ का स्तर तय करना",
-   "args": "{\"stream\": \"media|ring|alarm|notification\", \"percent\": 0-100}"
-  },
-  "wifi_panel": {
-   "risk": "low",
-   "desc": "Wi-Fi/इंटरनेट का पैनल खोलना (Android अपने-आप Wi-Fi चालू नहीं करने देता; स्विच उपयोगकर्ता दबाता है)",
-   "args": "{}"
-  },
-  "propose_rule": {
-   "risk": "low",
-   "desc": "उपयोगकर्ता ने कोई नियम सिखाया ('जब X हो तब Y करो') तो उसे नियम-प्रस्ताव में बदलवाना; नियम तभी बनता है जब उपयोगकर्ता मंज़ूर करे",
-   "args": "{\"teaching\": \"उपयोगकर्ता के अपने शब्द, ज्यों के त्यों\"}"
-  },
-  "battery_saver": {
-   "risk": "low",
-   "desc": "बैटरी सेवर की सेटिंग खोलना (चालू करने का स्विच उपयोगकर्ता दबाता है)",
-   "args": "{}"
-  },
-  "research": {
-   "risk": "low",
-   "desc": "इंटरनेट पर खोजकर, स्रोत और भरोसे के साथ जानकारी लाना (ताज़ा ख़बर, दाम, तथ्य, जो तुम्हें पक्का पता नहीं)",
-   "args": "{\"query\": \"क्या खोजना है, एक साफ़ वाक्य (निजी जानकारी बिना)\"}"
-  },
-  "ask_family": {
-   "risk": "low",
-   "desc": "किसी बात पर परिवार के दूसरे किरदार से पूछना (जिसका वह जानकार हो); ज़रूरत पड़े तो वे इंटरनेट भी खोजते हैं",
-   "args": "{\"question\": \"सवाल एक-दो वाक्य में\"}"
-  },
-  "add_calendar_event": {
-   "risk": "low",
-   "desc": "कैलेंडर में घटना जोड़ना (कैलेंडर भरा हुआ खुलता है; सेव आप दबाएँगे)",
-   "args": "{\"title\": \"नाम\", \"date\": \"YYYY-MM-DD\", \"hour\": 0-23, \"minute\": 0-59, \"duration_min\": मिनट}"
-  },
-  "set_brightness": {
-   "risk": "low",
-   "desc": "स्क्रीन की चमक बदलना",
-   "args": "{\"percent\": 0-100}"
-  },
-  "bluetooth_panel": {
-   "risk": "low",
-   "desc": "Bluetooth की सेटिंग खोलना (स्विच उपयोगकर्ता दबाएगा)",
-   "args": "{}"
-  },
-  "device_info": {
-   "risk": "low",
-   "desc": "फ़ोन की जानकारी बताना: बैटरी, स्टोरेज, नेटवर्क",
-   "args": "{\"what\": \"battery|storage|network|all\"}"
-  },
-  "copy_text": {
-   "risk": "low",
-   "desc": "कोई पाठ क्लिपबोर्ड में कॉपी करना",
-   "args": "{\"text\": \"जो कॉपी करना है\"}"
-  },
-  "media_control": {
-   "risk": "low",
-   "desc": "चल रहे संगीत/मीडिया को play, pause, next या previous करना",
-   "args": "{\"action\": \"play|pause|next|previous\"}"
-  },
-  "recall": {
-   "risk": "low",
-   "desc": "याददाश्त में खोजना (तथ्य, पुरानी बातें, नोट्स)",
-   "args": "{\"query\": \"क्या याद करना है\"}"
-  },
-  "usage_stats": {
-   "risk": "low",
-   "desc": "पिछले दिनों किस ऐप पर कितना समय गया (सबसे ज़्यादा इस्तेमाल हुए ऐप)",
-   "args": "{\"days\": 1-7}"
-  },
-  "read_notifications": {
-   "risk": "high",
-   "desc": "हाल के नोटिफ़िकेशन पढ़ना और सारांश बताना (हर बार उपयोगकर्ता से पूछकर)",
-   "args": "{\"limit\": 1-20}"
-  },
-  "dismiss_notifications": {
-   "risk": "high",
-   "desc": "किसी ऐप के नोटिफ़िकेशन हटाना (पूछकर)",
-   "args": "{\"app\": \"ऐप का नाम\"}"
-  },
-  "send_sms": {
-   "risk": "high",
-   "desc": "SMS भेजना (पूरा संदेश पढ़कर सुनाया जाएगा, हर बार उपयोगकर्ता से पूछकर)",
-   "args": "{\"contact\": \"नाम या नंबर\", \"text\": \"संदेश\"}"
-  },
-  "send_whatsapp": {
-   "risk": "high",
-   "desc": "WhatsApp संदेश तैयार करना (भेजने का बटन उपयोगकर्ता दबाएगा, हर बार पूछकर)",
-   "args": "{\"contact\": \"नाम या नंबर\", \"text\": \"संदेश\"}"
-  },
-  "share_text": {
-   "risk": "high",
-   "desc": "कोई पाठ किसी ऐप में साझा करना (साझा करने का चुनाव उपयोगकर्ता करेगा, पूछकर)",
-   "args": "{\"text\": \"साझा करने का पाठ\"}"
-  },
-  "clear_cache": {
-   "risk": "high",
-   "desc": "इस ऐप का कैश साफ़ करना और फ़ोन की स्टोरेज-सेटिंग खोलना (पूछकर)",
-   "args": "{}"
-  },
-  "edit_rule": {
-   "risk": "high",
-   "desc": "किसी बने हुए नियम को चालू/बंद करना या हटाना (पूछकर)",
-   "args": "{\"name\": \"नियम का नाम\", \"action\": \"enable|disable|delete\"}"
-  },
-  "delegate": {
-   "risk": "low",
-   "desc": "किसी दूसरे किरदार को उसके हुनर का काम सौंपना; वह अपनी अनुमतियों और पुष्टि के नियमों में काम करेगा",
-   "args": "{\"to\": \"jarvis|friday|edith|vision|ultron|dume|u|karen\", \"task\": \"काम एक-दो वाक्य में\"}"
-  },
-  "camera_look": {
-   "risk": "high",
-   "desc": "कैमरे से तस्वीर लेकर उसमें लिखा पढ़ना (OCR) या चीज़ पहचानना। तस्वीर सिर्फ़ उपयोगकर्ता के relay और LLM को जाती है (हर बार पूछकर)",
-   "args": "{\"mode\": \"ocr|identify|ask\", \"question\": \"क्या देखना है (वैकल्पिक)\"}"
-  },
-  "reply_notification": {
-   "risk": "high",
-   "desc": "किसी ऐप की आई हुई सूचना का जवाब देना (जैसे WhatsApp/SMS का quick reply; हर बार पूछकर)",
-   "args": "{\"app\": \"ऐप का नाम\", \"text\": \"जवाब\"}"
-  },
-  "find_file": {
-   "risk": "low",
-   "desc": "फ़ोन में फ़ाइल ढूँढना (Downloads, Documents, Pictures आदि में नाम से)",
-   "args": "{\"name\": \"फ़ाइल का नाम या उसका हिस्सा\"}"
-  },
-  "organise_downloads": {
-   "risk": "high",
-   "desc": "Downloads की फ़ाइलों को प्रकार के हिसाब से फ़ोल्डरों में रखना (कुछ मिटता नहीं; वापस हो सकता है; पूछकर)",
-   "args": "{}"
-  },
-  "undo_organise": {
-   "risk": "high",
-   "desc": "पिछली बार की 'Downloads सजाना' कार्रवाई वापस करना (पूछकर)",
-   "args": "{}"
-  },
-  "delete_file": {
-   "risk": "high",
-   "desc": "फ़ाइल हटाना: वह सीधे मिटती नहीं, कचरे के फ़ोल्डर में 30 दिन रहती है और वापस आ सकती है (पूछकर)",
-   "args": "{\"name\": \"फ़ाइल का पूरा नाम\"}"
-  },
-  "restore_file": {
-   "risk": "high",
-   "desc": "कचरे में गई फ़ाइल वापस लाना (पूछकर)",
-   "args": "{\"name\": \"फ़ाइल का नाम\"}"
-  },
-  "search_in_app": {
-   "risk": "low",
-   "desc": "किसी ऐप को खोलकर उसके अंदर की खोज में कुछ ढूँढना (तुम स्क्रीन पर चलोगे; कुछ बदलने से पहले पूछा जाएगा)",
-   "args": "{\"app\": \"ऐप का नाम\", \"query\": \"क्या खोजना है\"}"
+  "permissions": {
+    "jarvis": [
+      "set_alarm",
+      "set_timer",
+      "set_reminder",
+      "open_app",
+      "torch",
+      "call_contact",
+      "remember_fact",
+      "screen_task",
+      "set_dnd",
+      "set_volume",
+      "wifi_panel",
+      "propose_rule",
+      "battery_saver",
+      "research",
+      "ask_family",
+      "add_calendar_event",
+      "set_brightness",
+      "bluetooth_panel",
+      "device_info",
+      "copy_text",
+      "media_control",
+      "recall",
+      "usage_stats",
+      "read_notifications",
+      "dismiss_notifications",
+      "send_sms",
+      "send_whatsapp",
+      "share_text",
+      "clear_cache",
+      "edit_rule",
+      "delegate",
+      "camera_look",
+      "reply_notification",
+      "find_file",
+      "organise_downloads",
+      "undo_organise",
+      "delete_file",
+      "restore_file",
+      "search_in_app",
+      "add_note"
+    ],
+    "friday": [
+      "set_alarm",
+      "set_timer",
+      "set_reminder",
+      "open_app",
+      "remember_fact",
+      "screen_task",
+      "set_dnd",
+      "set_volume",
+      "wifi_panel",
+      "propose_rule",
+      "battery_saver",
+      "research",
+      "ask_family",
+      "media_control",
+      "add_calendar_event",
+      "read_notifications",
+      "send_sms",
+      "send_whatsapp",
+      "copy_text",
+      "recall",
+      "set_brightness",
+      "reply_notification",
+      "find_file",
+      "search_in_app",
+      "add_note"
+    ],
+    "edith": [
+      "torch",
+      "open_app",
+      "remember_fact",
+      "screen_task",
+      "propose_rule",
+      "battery_saver",
+      "research",
+      "ask_family",
+      "device_info",
+      "usage_stats",
+      "bluetooth_panel",
+      "recall",
+      "read_notifications",
+      "camera_look",
+      "find_file",
+      "search_in_app",
+      "add_note"
+    ],
+    "dume": [
+      "torch",
+      "open_app",
+      "remember_fact",
+      "screen_task",
+      "propose_rule",
+      "research",
+      "ask_family",
+      "clear_cache",
+      "copy_text",
+      "device_info",
+      "recall",
+      "find_file",
+      "organise_downloads",
+      "undo_organise",
+      "delete_file",
+      "restore_file",
+      "search_in_app"
+    ],
+    "u": [
+      "torch",
+      "open_app",
+      "remember_fact",
+      "screen_task",
+      "propose_rule",
+      "research",
+      "ask_family",
+      "clear_cache",
+      "copy_text",
+      "device_info",
+      "recall",
+      "find_file",
+      "organise_downloads",
+      "undo_organise",
+      "delete_file",
+      "restore_file",
+      "search_in_app"
+    ],
+    "vision": [
+      "remember_fact",
+      "propose_rule",
+      "research",
+      "ask_family",
+      "recall",
+      "add_note"
+    ],
+    "ultron": [
+      "remember_fact",
+      "screen_task",
+      "propose_rule",
+      "research",
+      "ask_family",
+      "recall",
+      "usage_stats",
+      "read_notifications",
+      "device_info",
+      "delegate",
+      "search_in_app",
+      "add_note"
+    ],
+    "karen": [
+      "remember_fact",
+      "propose_rule",
+      "research",
+      "ask_family",
+      "recall",
+      "add_note"
+    ]
   }
- },
- "permissions": {
-  "jarvis": [
-   "set_alarm",
-   "set_timer",
-   "set_reminder",
-   "open_app",
-   "torch",
-   "call_contact",
-   "remember_fact",
-   "screen_task",
-   "set_dnd",
-   "set_volume",
-   "wifi_panel",
-   "propose_rule",
-   "battery_saver",
-   "research",
-   "ask_family",
-   "add_calendar_event",
-   "set_brightness",
-   "bluetooth_panel",
-   "device_info",
-   "copy_text",
-   "media_control",
-   "recall",
-   "usage_stats",
-   "read_notifications",
-   "dismiss_notifications",
-   "send_sms",
-   "send_whatsapp",
-   "share_text",
-   "clear_cache",
-   "edit_rule",
-   "delegate",
-   "camera_look",
-   "reply_notification",
-   "find_file",
-   "organise_downloads",
-   "undo_organise",
-   "delete_file",
-   "restore_file",
-   "search_in_app"
-  ],
-  "friday": [
-   "set_alarm",
-   "set_timer",
-   "set_reminder",
-   "open_app",
-   "remember_fact",
-   "screen_task",
-   "set_dnd",
-   "set_volume",
-   "wifi_panel",
-   "propose_rule",
-   "battery_saver",
-   "research",
-   "ask_family",
-   "media_control",
-   "add_calendar_event",
-   "read_notifications",
-   "send_sms",
-   "send_whatsapp",
-   "copy_text",
-   "recall",
-   "set_brightness",
-   "reply_notification",
-   "find_file",
-   "search_in_app"
-  ],
-  "edith": [
-   "torch",
-   "open_app",
-   "remember_fact",
-   "screen_task",
-   "propose_rule",
-   "battery_saver",
-   "research",
-   "ask_family",
-   "device_info",
-   "usage_stats",
-   "bluetooth_panel",
-   "recall",
-   "read_notifications",
-   "camera_look",
-   "find_file",
-   "search_in_app"
-  ],
-  "dume": [
-   "torch",
-   "open_app",
-   "remember_fact",
-   "screen_task",
-   "propose_rule",
-   "research",
-   "ask_family",
-   "clear_cache",
-   "copy_text",
-   "device_info",
-   "recall",
-   "find_file",
-   "organise_downloads",
-   "undo_organise",
-   "delete_file",
-   "restore_file",
-   "search_in_app"
-  ],
-  "u": [
-   "torch",
-   "open_app",
-   "remember_fact",
-   "screen_task",
-   "propose_rule",
-   "research",
-   "ask_family",
-   "clear_cache",
-   "copy_text",
-   "device_info",
-   "recall",
-   "find_file",
-   "organise_downloads",
-   "undo_organise",
-   "delete_file",
-   "restore_file",
-   "search_in_app"
-  ],
-  "vision": [
-   "remember_fact",
-   "propose_rule",
-   "research",
-   "ask_family",
-   "recall"
-  ],
-  "ultron": [
-   "remember_fact",
-   "screen_task",
-   "propose_rule",
-   "research",
-   "ask_family",
-   "recall",
-   "usage_stats",
-   "read_notifications",
-   "device_info",
-   "delegate",
-   "search_in_app"
-  ],
-  "karen": [
-   "remember_fact",
-   "propose_rule",
-   "research",
-   "ask_family",
-   "recall"
-  ]
- }
 }

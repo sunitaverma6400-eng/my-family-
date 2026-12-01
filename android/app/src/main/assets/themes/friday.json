@@ -1,0 +1,38 @@
+{
+  "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
+  "id": "friday",
+  "title": "Friday · गर्म नारंगी",
+  "palette": {
+    "accent": "#FF9A3C",
+    "accent2": "#FFD7A8",
+    "bg": "#120A04",
+    "bg2": "#2A1608",
+    "card": "#24150A",
+    "fg": "#FFF3E6",
+    "dim": "#D1A57E",
+    "error": "#FF7A7A",
+    "outline": "#6B3F1A"
+  },
+  "type": {
+    "family": "rounded",
+    "asset": "",
+    "weight": 400
+  },
+  "shape": {
+    "style": "round",
+    "radius": 26,
+    "border": 1.0,
+    "hud_lines": false,
+    "glow": 0.5,
+    "scan": false
+  },
+  "motion": {
+    "style": "bounce",
+    "speed": 1.1
+  },
+  "sound": {
+    "tone": "ping"
+  },
+  "haptic": "soft",
+  "loader": "orb"
+}

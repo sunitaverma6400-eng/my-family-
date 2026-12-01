@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Background.start(this)
+        RoomScheduler.arm(this)
+        handleRoomIntent(intent)
         val need = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -82,14 +84,36 @@ class MainActivity : ComponentActivity() {
         }
         if (need.isNotEmpty()) permLauncher.launch(need.toTypedArray())
         setContent {
-            StarkTheme(vm.character) {
+            // the whole app wears the active character's look; the Family Room wears the neutral living-room look (speaker highlighted)
+            val roomLook = vm.showRoom && !vm.showTheme
+            val speaker = if (roomLook && Room.current.isNotBlank()) Characters.byId(Room.current) else null
+            val body: @Composable () -> Unit = {
+              StarkBackdrop {
                 if (vm.showSetup) SetupScreen(vm.character) { vm.showSetup = false }
                 else if (vm.showAssist) AssistSettingsScreen(vm.character) { vm.showAssist = false }
                 else if (vm.showMemory) MemoryScreen(vm.character) { vm.showMemory = false }
                 else if (vm.showActivity) ActivityScreen(vm.character) { vm.showActivity = false }
                 else if (vm.showSkills) SkillsScreen(vm.character) { vm.showSkills = false }
                 else if (vm.showRules) RulesScreen(vm.character) { vm.showRules = false }
+                else if (vm.showRoom) RoomScreen(vm) { vm.showRoom = false }
+                else if (vm.showTheme) ThemeSettingsScreen { vm.showTheme = false }
+                else if (vm.showHouse) TowerScreen(
+                    onPick = { vm.select(it); vm.showHouse = false },
+                    onRoom = { vm.showHouse = false; vm.showRoom = true },
+                    onFamilyChat = { vm.selectFamily(); vm.showHouse = false },
+                    onTheme = { vm.showTheme = true },
+                    onClose = { vm.showHouse = false },
+                )
                 else ChatScreen(vm, onBubble = { toggleBubble() })
+                vm.confirm?.let { c ->
+                    AlertDialog(
+                        onDismissRequest = { c.answer.complete(false) },
+                        title = { Text("पूछ रहा हूँ — करूँ?", color = Color(0xFFEDEDED)) },
+                        text = { Text(c.text, color = Color(0xFFEDEDED)) },
+                        confirmButton = { TextButton(onClick = { c.answer.complete(true) }) { Text("हाँ", color = vm.character.accent) } },
+                        dismissButton = { TextButton(onClick = { c.answer.complete(false) }) { Text("नहीं", color = Color(0xFF8A8A8A)) } },
+                    )
+                }
                 vm.ruleDraft?.let { d ->
                     AlertDialog(
                         onDismissRequest = { vm.dropRuleDraft() },
@@ -99,8 +123,25 @@ class MainActivity : ComponentActivity() {
                         dismissButton = { TextButton(onClick = { vm.dropRuleDraft() }) { Text("रद्द", color = Color(0xFF8A8A8A)) } },
                     )
                 }
+              }
             }
+            if (roomLook) RoomTheme(speaker, body) else StarkTheme(vm.character, body)
         }
+    }
+
+    /** Opened from a "family conversation ready" notification: go straight to the room (and start that scene). */
+    private fun handleRoomIntent(i: Intent?) {
+        if (i == null || !i.getBooleanExtra("open_room", false)) return
+        i.getStringExtra("room_scene")?.let { vm.pendingRoomScene = it }
+        vm.showRoom = true
+        i.removeExtra("open_room")
+        i.removeExtra("room_scene")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleRoomIntent(intent)
     }
 
     private fun toggleBubble() {
@@ -125,26 +166,6 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun StarkTheme(ch: Character, content: @Composable () -> Unit) {
-    val black = Color(0xFF000000)
-    val scheme = darkColorScheme(
-        primary = ch.accent,
-        secondary = ch.accent2,
-        background = black,
-        surface = black,
-        surfaceVariant = Color(0xFF0E0E0E),
-        surfaceContainer = Color(0xFF0A0A0A),
-        surfaceContainerHigh = Color(0xFF0E0E0E),
-        surfaceContainerHighest = Color(0xFF141414),
-        onPrimary = black,
-        onBackground = Color(0xFFEDEDED),
-        onSurface = Color(0xFFEDEDED),
-        outline = Color(0xFF3A3A3A),
-    )
-    MaterialTheme(colorScheme = scheme, content = content)
-}
-
-@Composable
 private fun RowScope.HeaderBtn(label: String, color: Color, fontSize: TextUnit = 20.sp, onClick: () -> Unit) {
     Box(
         Modifier.weight(1f).clickable(onClick = onClick).padding(vertical = 12.dp),
@@ -163,7 +184,7 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
         if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.lastIndex)
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize()) {
         Text(
             "स्टार्क परिवार", color = ch.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 2.dp),
@@ -195,8 +216,18 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            run {
+                val famShape = RoundedCornerShape(20.dp)
+                Box(
+                    Modifier.clip(famShape)
+                        .background(if (vm.inFamily) ch.accent.copy(alpha = 0.25f) else Color.Transparent)
+                        .border(1.dp, ch.accent.copy(alpha = if (vm.inFamily) 1f else 0.4f), famShape)
+                        .clickable { vm.selectFamily() }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) { Text("🏠 परिवार", color = ch.accent) }
+            }
             Characters.all.forEach { c ->
-                val sel = c.id == ch.id
+                val sel = !vm.inFamily && c.id == ch.id
                 val shape = RoundedCornerShape(20.dp)
                 Box(
                     Modifier.clip(shape)
@@ -206,6 +237,14 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) { Text(c.name, color = c.accent) }
             }
+            Box(
+                Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ch.accent2.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .clickable { vm.showHouse = true }.padding(horizontal = 14.dp, vertical = 8.dp),
+            ) { Text("🗼 टावर", color = ch.accent2) }
+            Box(
+                Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ch.accent2.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .clickable { vm.showRoom = true }.padding(horizontal = 14.dp, vertical = 8.dp),
+            ) { Text("🛋 कमरा", color = ch.accent2) }
         }
         Spacer(Modifier.height(8.dp))
 
@@ -214,24 +253,18 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(msgs) { m -> Bubble(m, ch) }
+            items(msgs) { m -> Bubble(m, if (m.who.isNotBlank()) Characters.byId(m.who) else ch, vm.inFamily) }
         }
 
-        if (vm.waking) {
-            val t = rememberInfiniteTransition(label = "wake")
-            val a by t.animateFloat(
-                initialValue = 0.3f, targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "alpha",
-            )
-            Text(
-                "⚡ Relay जाग रहा है… थोड़ा रुकिए", color = ch.accent.copy(alpha = a),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        } else if (vm.busy) {
-            Text(
-                "${ch.name} सोच रहा है…", color = ch.accent2,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+        if (vm.waking || vm.busy) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ThemedLoader(26.dp)  // each character has its own loader
+                Text(
+                    if (vm.waking) "  ⚡ Relay जाग रहा है… थोड़ा रुकिए"
+                    else if (vm.inFamily) "  परिवार सोच रहा है…" else "  ${ch.name} सोच रहा है…",
+                    color = ch.accent2,
+                )
+            }
         }
 
         val micCtx = androidx.compose.ui.platform.LocalContext.current
@@ -240,7 +273,7 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
             OutlinedTextField(
                 value = input, onValueChange = { input = it },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("${ch.name} से बात करें…") },
+                placeholder = { Text(if (vm.inFamily) "पूरे परिवार से बात करें…" else "${ch.name} से बात करें…") },
                 maxLines = 4,
             )
             TextButton(onClick = {
@@ -266,26 +299,36 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
 }
 
 @Composable
-fun Bubble(m: Msg, ch: Character) {
+fun Bubble(m: Msg, ch: Character, showName: Boolean = false) {
+    val t = LocalStarkTheme.current
     val isUser = m.kind == Kind.USER
+    val isError = m.kind == Kind.NOTE && (m.text.startsWith("✗") || m.text.startsWith("⛔"))
     val bg = when (m.kind) {
         Kind.USER -> ch.accent.copy(alpha = 0.22f)
-        Kind.AI -> Color(0xFF121212)
-        Kind.NOTE -> Color(0xFF1C1010)
+        Kind.AI -> t.card.copy(alpha = 0.9f)
+        Kind.NOTE -> if (isError) t.error.copy(alpha = 0.12f) else t.card.copy(alpha = 0.6f)
     }
+    val shape = t.shape(-4)
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
     ) {
-        Box(Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(16.dp)).background(bg).padding(12.dp)) {
+        if (showName && m.kind != Kind.USER && m.who.isNotBlank()) {
+            Text(ch.name, color = ch.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+        }
+        Box(
+            Modifier.widthIn(max = 320.dp).clip(shape).background(bg)
+                .border(if (isError) 1.dp else t.border.dp, if (isError) t.error else if (isUser) ch.accent.copy(alpha = 0.5f) else t.outline, shape)
+                .padding(12.dp),
+        ) {
             Text(
                 m.text, fontSize = 16.sp, lineHeight = 24.sp,
-                color = if (m.kind == Kind.NOTE) Color(0xFFE8B4B4) else MaterialTheme.colorScheme.onBackground,
+                color = if (isError) t.error else if (m.kind == Kind.NOTE) t.dim else t.fg,
             )
         }
         if (m.meta.isNotEmpty()) {
             Text(
-                m.meta, color = Color(0xFF8A8A8A), fontSize = 11.sp,
+                m.meta, color = t.dim, fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }

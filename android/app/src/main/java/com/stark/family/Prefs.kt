@@ -217,4 +217,150 @@ class Prefs(ctx: Context) {
     var redactTerms: String
         get() = sp.getString("redact_terms", "") ?: ""
         set(v) { sp.edit().putString("redact_terms", v.take(300)).apply() }
+
+    // ---- household (M12): moods, group chat, reactions ----
+    /** JSON {character: {"v": mood -1..1, "ts": when it was set, "seen": last time the user talked to it}}. Only on this phone. */
+    var moodsJson: String
+        get() = sp.getString("moods", "{}") ?: "{}"
+        set(v) { sp.edit().putString("moods", v).apply() }
+
+    /** Other family members may add one short remark after a reply in the family chat (never when urgent or private). */
+    var reactionsOn: Boolean
+        get() = sp.getBoolean("reactions_on", true)
+        set(v) { sp.edit().putBoolean("reactions_on", v).apply() }
+
+    var reactionsPerDay: Int
+        get() = sp.getInt("reactions_per_day", 3).coerceIn(0, 10)
+        set(v) { sp.edit().putInt("reactions_per_day", v.coerceIn(0, 10)).apply() }
+
+    var lastReaction: Long
+        get() = sp.getLong("react_last", 0L)
+        set(v) { sp.edit().putLong("react_last", v).apply() }
+
+    private fun dayKey(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+    fun reactionsUsedToday(): Int = if (sp.getString("react_day", "") == dayKey()) sp.getInt("react_used", 0) else 0
+
+    fun noteReaction() {
+        sp.edit().putString("react_day", dayKey()).putInt("react_used", reactionsUsedToday() + 1)
+            .putLong("react_last", System.currentTimeMillis()).apply()
+    }
+
+    // ---- Family Room (M13) ----
+    /** How the family's own conversations reach me: "chat" (text), "voice" (their voices), "both", or "off" (silent + a summary card). */
+    var roomMode: String
+        get() = (sp.getString("room_mode", "chat") ?: "chat").takeIf { it in setOf("chat", "voice", "both", "off") } ?: "chat"
+        set(v) { sp.edit().putString("room_mode", v).apply() }
+
+    /** Master switch ("never" = off). */
+    var roomEnabled: Boolean
+        get() = sp.getBoolean("room_on", true)
+        set(v) { sp.edit().putBoolean("room_on", v).apply() }
+
+    var roomAfterTasks: Boolean
+        get() = sp.getBoolean("room_after_tasks", false)
+        set(v) { sp.edit().putBoolean("room_after_tasks", v).apply() }
+
+    var roomScheduled: Boolean
+        get() = sp.getBoolean("room_sched", false)
+        set(v) { sp.edit().putBoolean("room_sched", v).apply() }
+
+    /** Minutes after midnight. */
+    var roomMorning: Int
+        get() = sp.getInt("room_morning", 8 * 60)
+        set(v) { sp.edit().putInt("room_morning", ((v % 1440) + 1440) % 1440).apply() }
+
+    var roomNight: Int
+        get() = sp.getInt("room_night", 22 * 60)
+        set(v) { sp.edit().putInt("room_night", ((v % 1440) + 1440) % 1440).apply() }
+
+    var roomSpeed: Float
+        get() = sp.getFloat("room_speed", 1.0f).coerceIn(0.6f, 1.6f)
+        set(v) { sp.edit().putFloat("room_speed", v.coerceIn(0.6f, 1.6f)).apply() }
+
+    var roomMaxChars: Int
+        get() = sp.getInt("room_max_chars", 140).coerceIn(60, 300)
+        set(v) { sp.edit().putInt("room_max_chars", v.coerceIn(60, 300)).apply() }
+
+    /** Allowed topics, comma separated: task, habits, plans, banter, wellbeing. */
+    var roomTopics: String
+        get() = sp.getString("room_topics", "task,habits,plans,banter,wellbeing") ?: ""
+        set(v) { sp.edit().putString("room_topics", v).apply() }
+
+    fun roomTopicOn(t: String): Boolean = roomTopics.split(',').map { it.trim() }.contains(t)
+
+    fun setRoomTopic(t: String, on: Boolean) {
+        val cur = roomTopics.split(',').map { it.trim() }.filter { it.isNotEmpty() && it != t }.toMutableList()
+        if (on) cur.add(t)
+        roomTopics = cur.joinToString(",")
+    }
+
+    /** Family lines per day (every line the characters say counts; my own replies from them are not blocked by it). */
+    var roomBudget: Int
+        get() = sp.getInt("room_budget", 24).coerceIn(0, 120)
+        set(v) { sp.edit().putInt("room_budget", v.coerceIn(0, 120)).apply() }
+
+    fun roomUsedToday(): Int = if (sp.getString("room_day", "") == dayKey()) sp.getInt("room_used", 0) else 0
+
+    fun bumpRoomUsed() { sp.edit().putString("room_day", dayKey()).putInt("room_used", roomUsedToday() + 1).apply() }
+
+    var roomSubs: Boolean
+        get() = sp.getBoolean("room_subs", true)
+        set(v) { sp.edit().putBoolean("room_subs", v).apply() }
+
+    private fun roomMutedList0(): List<String> = (sp.getString("room_muted", "") ?: "").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun roomMutedList(): List<String> = roomMutedList0()
+
+    fun roomMuted(id: String): Boolean = roomMutedList0().contains(id)
+
+    fun setRoomMuted(id: String, on: Boolean) {
+        val cur = roomMutedList0().filter { it != id }.toMutableList()
+        if (on) cur.add(id)
+        sp.edit().putString("room_muted", cur.joinToString(",")).apply()
+    }
+
+    /** The last silent-summary card. */
+    var roomSummary: String
+        get() = sp.getString("room_summary", "") ?: ""
+        set(v) { sp.edit().putString("room_summary", v.take(600)).apply() }
+
+    // ---- Stark Tower theme (M14) ----
+    /** Turns off every animation of the app's look (loaders, glow sweeps, morphs). Also follows the system "remove animations". */
+    var reduceMotion: Boolean
+        get() = sp.getBoolean("theme_reduce_motion", false)
+        set(v) { sp.edit().putBoolean("theme_reduce_motion", v).apply() }
+
+    /** Text size multiplier for the whole app (0.85 .. 1.4). */
+    var textScale: Float
+        get() = sp.getFloat("theme_text_scale", 1.0f).coerceIn(0.85f, 1.4f)
+        set(v) { sp.edit().putFloat("theme_text_scale", v.coerceIn(0.85f, 1.4f)).apply() }
+
+    var highContrast: Boolean
+        get() = sp.getBoolean("theme_high_contrast", false)
+        set(v) { sp.edit().putBoolean("theme_high_contrast", v).apply() }
+
+    /** Short sounds for switching character, replies and errors. Off by default. */
+    var soundsOn: Boolean
+        get() = sp.getBoolean("theme_sounds", false)
+        set(v) { sp.edit().putBoolean("theme_sounds", v).apply() }
+
+    var hapticsOn: Boolean
+        get() = sp.getBoolean("theme_haptics", true)
+        set(v) { sp.edit().putBoolean("theme_haptics", v).apply() }
+
+    /** Glow, HUD grid and scan sweep behind the screens (auto-off on weak phones and in battery saver). */
+    var effectsOn: Boolean
+        get() = sp.getBoolean("theme_effects", true)
+        set(v) { sp.edit().putBoolean("theme_effects", v).apply() }
+
+    /** Open the app on the Tower (the home screen) instead of the chat. */
+    var towerHome: Boolean
+        get() = sp.getBoolean("tower_home", true)
+        set(v) { sp.edit().putBoolean("tower_home", v).apply() }
+
+    /** Your own edited JSON for one character's theme pack ("" = the built-in one). */
+    fun themeOverride(id: String): String = sp.getString("theme_override_$id", "") ?: ""
+
+    fun setThemeOverride(id: String, json: String) { sp.edit().putString("theme_override_$id", json).apply() }
 }

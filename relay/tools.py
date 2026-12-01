@@ -64,6 +64,13 @@ def _choice(v, options):
     return v.strip().lower()
 
 
+def _fact_long(v):
+    s = _str(v, 400)
+    if is_sensitive(s):
+        raise ValueError("sensitive")
+    return s
+
+
 def _fact(v):
     s = _str(v, 200)
     if is_sensitive(s):
@@ -125,6 +132,7 @@ VALIDATORS = {
     "set_timer": lambda a: {"seconds": _int(a.get("seconds"), 1, 86400), "label": _str(a.get("label"), 40, required=False)},
     "set_reminder": lambda a: {"hour": _int(a.get("hour"), 0, 23), "minute": _int(a.get("minute", 0), 0, 59),
                                "text": _str(a.get("text"), 80)},
+    "add_note": lambda a: {"text": _fact_long(a.get("text")), "kind": _choice(a.get("kind", "note"), ("note", "journal"))},
     "open_app": lambda a: {"app": _str(a.get("app"), 40)},
     "torch": lambda a: {"on": _bool(a.get("on"))},
     "call_contact": lambda a: {"contact": _str(a.get("contact"), 60)},

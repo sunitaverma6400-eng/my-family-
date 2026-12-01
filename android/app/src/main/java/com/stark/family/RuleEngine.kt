@@ -485,5 +485,6 @@ object Background {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Background.start(ctx)
+        RoomScheduler.arm(ctx)  // the morning/night family briefings survive a reboot
     }
 }

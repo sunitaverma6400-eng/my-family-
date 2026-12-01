@@ -44,7 +44,7 @@ object MoreTools {
         "send_whatsapp" to Risk.HIGH, "share_text" to Risk.HIGH, "clear_cache" to Risk.HIGH, "edit_rule" to Risk.HIGH,
         "camera_look" to Risk.HIGH, "reply_notification" to Risk.HIGH, "find_file" to Risk.LOW,
         "organise_downloads" to Risk.HIGH, "undo_organise" to Risk.HIGH, "delete_file" to Risk.HIGH, "restore_file" to Risk.HIGH,
-        "search_in_app" to Risk.LOW,
+        "search_in_app" to Risk.LOW, "add_note" to Risk.LOW,
     )
 
     /** Tools whose result is raw data: the character should explain it to the user in its own words. */
@@ -148,6 +148,20 @@ object MoreTools {
                 am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
                 am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
                 ToolResult(true, "'$action' भेज दिया। असर तभी होगा जब कोई म्यूज़िक/वीडियो ऐप चल रहा हो।")
+            }
+        }
+        "add_note" -> {
+            val text = c.args.getString("text")
+            val journal = c.args.optString("kind") == "journal"
+            act(Risk.LOW, (if (journal) "डायरी में लिखना: " else "नोट: ") + text.take(60)) {
+                if (MemoryRepo.isSensitive(text) || text.trim().length < 2) {
+                    ToolResult(false, "यह नोट नहीं सहेजा (बहुत छोटा या संवेदनशील बात)। ")
+                } else {
+                    MemoryRepo.get(ctx).dao.insertNote(
+                        Note(character = character.ifBlank { "jarvis" }, text = (if (journal) "📓 " else "📝 ") + text.trim().take(400), ts = System.currentTimeMillis()),
+                    )
+                    ToolResult(true, (if (journal) "डायरी में लिख लिया: " else "नोट कर लिया: ") + text.trim().take(120) + "\n(📚 Memory स्क्रीन में देख या मिटा सकते हैं।)")
+                }
             }
         }
         "recall" -> {

@@ -263,6 +263,7 @@ class OverlayService : Service() {
                 onDrag = { dx, dy -> drag(dx, dy) },
                 onCollapse = { changeMode(Mode.BUBBLE) },
                 onStop = { stopTask() },
+                onRoomMode = { said = "🏠 परिवार का कमरा: " + Room.cycleMode(applicationContext) },
                 onKillAll = { KillSwitch.activate(applicationContext, stopService = false); stopTask(); stopSelf() },
             )
         }
@@ -331,6 +332,7 @@ class OverlayService : Service() {
     }
 
     private fun summon(c: Character) {
+        Feedback.event(applicationContext, c.id, "summon")
         character = c
         said = ""
         input = ""
@@ -655,6 +657,7 @@ class OverlayService : Service() {
             },
         )
         repo.addEpisode(who, "[स्क्रीन-काम] $goal", o.report, "screen_task")
+        Room.afterTask(applicationContext, who, goal, o.status)  // the family may talk it over (only if I allowed that)
     }
 
     private fun rerun() {

@@ -1,0 +1,38 @@
+{
+  "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
+  "id": "ultron",
+  "title": "Ultron · धातु और ख़ून",
+  "palette": {
+    "accent": "#E5503F",
+    "accent2": "#9AA3AD",
+    "bg": "#070707",
+    "bg2": "#141416",
+    "card": "#121214",
+    "fg": "#E9E9EA",
+    "dim": "#9A9AA0",
+    "error": "#FF6A5A",
+    "outline": "#3A2A2A"
+  },
+  "type": {
+    "family": "mono",
+    "asset": "",
+    "weight": 600
+  },
+  "shape": {
+    "style": "cut",
+    "radius": 3,
+    "border": 1.5,
+    "hud_lines": true,
+    "glow": 0.35,
+    "scan": false
+  },
+  "motion": {
+    "style": "glitch",
+    "speed": 1.3
+  },
+  "sound": {
+    "tone": "glitch"
+  },
+  "haptic": "buzz",
+  "loader": "glitch"
+}

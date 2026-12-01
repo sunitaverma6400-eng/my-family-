@@ -20,6 +20,8 @@ from stream_speech import SpeechStream
 import speech as speechmod
 import tts_prep
 import family as familymod
+import household as house
+import room as roommod
 import research as researchmod
 import rules as rulesmod
 import memorykit
@@ -31,7 +33,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("relay")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "m11a"  # shown at /health: confirms which relay code is actually running
+VERSION = "m13a"  # shown at /health: confirms which relay code is actually running
 
 
 def create_app(router=None, personas=None, token=None):
@@ -221,6 +223,59 @@ def create_app(router=None, personas=None, token=None):
                  out["final"]["used"], out["degraded"])
         return jsonify(**out)
 
+    @app.post("/family/route")
+    def family_route():
+        """Group chat: who answers? Named -> that one; otherwise Jarvis decides (talent registry, no model call)."""
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        message = str(data.get("message") or "").strip()[:2000]
+        if not message:
+            return jsonify(error="bad_request"), 400
+        out = house.route(message, personas, adj=data.get("registry") if isinstance(data.get("registry"), dict) else None,
+                          talent=familymod.TALENT)
+        log.info("route how=%s to=%s domain=%s", out["how"], out["character"], out["domain"])
+        return jsonify(**out)
+
+    @app.post("/family/react")
+    def family_react():
+        """At most one short remark from another family member after a reply. Quiet is the normal answer. Priority 4."""
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        out = house.react(router, personas, data)
+        log.info("react speaker=%s why=%s", data.get("speaker"), out.get("why"))
+        return jsonify(**out)
+
+    @app.get("/family/relationships")
+    def family_relationships():
+        if (r := guard()) is not None:
+            return r
+        return jsonify(house.REL)
+
+    @app.post("/family/scene/plan")
+    def scene_plan():
+        """Family Room: who takes part in a scene, who opens, how many turns. No model call."""
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        muted = data.get("muted") if isinstance(data.get("muted"), list) else []
+        scene = roommod.plan_scene(str(data.get("type") or "banter"), str(data.get("topic") or ""), str(data.get("actor") or "").lower(),
+                                   personas, muted, data.get("max_turns"), str(data.get("seed") or ""))
+        if scene is None:
+            return jsonify(scene=None, why="not_enough_participants")
+        return jsonify(scene=scene, why="ok")
+
+    @app.post("/family/scene/turn")
+    def scene_turn():
+        """Family Room: ONE line of a scene (one model call, low priority; priority 1 when it answers me)."""
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        out = roommod.turn(router, personas, data, tts_prep=tts_prep)
+        log.info("scene turn speaker=%s why=%s end=%s", out.get("speaker"), out.get("why"), out.get("end"))
+        return jsonify(**out)
+
     @app.post("/proactive/topic")
     def proactive_topic():
         """Quiet helper: did the user just mention something worth preparing research for? Low priority; never raises."""
@@ -265,9 +320,10 @@ def create_app(router=None, personas=None, token=None):
 
         allowed = toolmod.allowed_for(cid, data.get("tools"))
         language = norm_lang(data.get("language"))
+        context, mood = house.split_mood(data.get("context"))
         messages = build_messages(persona, message, clean_history(data.get("history")),
-                                  data.get("memory"), data.get("context"),
-                                  tools=toolmod.describe(allowed) if allowed else None, language=language)
+                                  data.get("memory"), context,
+                                  tools=toolmod.describe(allowed) if allowed else None, language=language, mood=mood)
         tier = router.tier_for(cid)
         t0 = time.time()
         base = {"character": cid, "proposed_rule": None, "mood_delta": 0}
@@ -326,8 +382,9 @@ def create_app(router=None, personas=None, token=None):
             return jsonify(error="empty_message"), 400
         allowed = toolmod.allowed_for(cid, data.get("tools"))
         language = norm_lang(data.get("language"))
-        messages = build_messages(persona, message, clean_history(data.get("history")), data.get("memory"), data.get("context"),
-                                  tools=toolmod.describe(allowed) if allowed else None, language=language)
+        context, mood = house.split_mood(data.get("context"))
+        messages = build_messages(persona, message, clean_history(data.get("history")), data.get("memory"), context,
+                                  tools=toolmod.describe(allowed) if allowed else None, language=language, mood=mood)
         tier = router.tier_for(cid)
         base = {"character": cid, "proposed_rule": None, "mood_delta": 0}
 

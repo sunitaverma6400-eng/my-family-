@@ -75,6 +75,9 @@ object Speaker {
     var level by mutableFloatStateOf(0f)
     @Volatile var hindiMissing = false
 
+    /** The Family Room's "talk speed" (1 = normal): multiplies the phone voice's speed. Reset to 1 when a scene ends. */
+    @Volatile var speedMul = 1f
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     private var tts: TextToSpeech? = null
@@ -110,6 +113,7 @@ object Speaker {
         val spoken = clean(prepared.ifBlank { text })
         if (spoken.isBlank()) return
         stop()
+        speaking = true  // set at once: whoever calls awaitDone() right after speak() must not see a gap
         job = scope.launch {
             speaking = true
             try {
@@ -230,7 +234,7 @@ object Speaker {
         val prof = VOICE_PROFILES[id] ?: VoiceProfile(1f, 1f, true)
         pickVoice(ctx, e, id)?.let { e.voice = it }
         e.setPitch(prof.pitch)
-        e.setSpeechRate((prof.rate * Prefs(ctx).voiceSpeed).coerceIn(0.4f, 2.5f))
+        e.setSpeechRate((prof.rate * Prefs(ctx).voiceSpeed * speedMul).coerceIn(0.4f, 2.5f))
     }
 
     private fun progressListener(uid: String, done: CompletableDeferred<Boolean>) = object : UtteranceProgressListener() {

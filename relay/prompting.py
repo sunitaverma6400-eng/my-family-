@@ -77,7 +77,22 @@ def load_personas(folder=None):
     return out
 
 
-def build_system_prompt(p, memory=None, context=None, tools=None, language="hi"):
+def mood_line(mood):
+    """A tone hint for the character's system prompt. Mood only colours the words; it never makes a character rude or unhelpful."""
+    if mood is None:
+        return ""
+    if mood >= 0.5:
+        return "आज तुम्हारा मन बहुत अच्छा है: लहजा थोड़ा चहकता और ख़ुश रखो।"
+    if mood >= 0.2:
+        return "आज तुम ख़ुश हो: लहजे में हल्की गर्मजोशी रखो।"
+    if mood <= -0.5:
+        return "आज तुम्हारा मन उदास या उखड़ा है: जवाब छोटे और संयमित रखो। फिर भी पूरी मदद करो और उपयोगकर्ता से कभी बदतमीज़ी मत करो।"
+    if mood <= -0.2:
+        return "आज तुम थोड़े उदास हो: लहजा थोड़ा धीमा रखो। मदद में कमी मत करो।"
+    return ""
+
+
+def build_system_prompt(p, memory=None, context=None, tools=None, language="hi", mood=None):
     L = []
     L.append("# तुम कौन हो")
     L.append(f"नाम: {p['name']} — {p['role']}")
@@ -89,6 +104,10 @@ def build_system_prompt(p, memory=None, context=None, tools=None, language="hi")
     if p.get("relationships"):
         L.append("# रिश्ते")
         L += [f"- {k}: {v}" for k, v in p["relationships"].items()]
+    ml = mood_line(mood)
+    if ml:
+        L.append("# आज का मूड")
+        L.append(ml)
     L.append("# कभी मत करो")
     L += [f"- {x}" for x in p.get("never", [])]
     L.append("# नियम")
@@ -118,6 +137,8 @@ def build_system_prompt(p, memory=None, context=None, tools=None, language="hi")
         L.append("# तुम्हारे औज़ार (फ़ोन पर काम)")
         for t in tools:
             L.append(f"- {t['name']}: {t['desc']}। args: {t['args']}" + ("  [हर बार उपयोगकर्ता की हाँ ज़रूरी]" if t["risk"] != "low" else ""))
+        if any(t["name"] == "add_note" for t in tools):
+            L.append("- add_note तब दो जब उपयोगकर्ता 'नोट कर लो' या 'डायरी में लिख दो' कहे (kind: journal = उसके विचार और चिंतन, note = बाक़ी)। यह नोट उपयोगकर्ता को Memory स्क्रीन में दिखता है, इसलिए उसमें सिर्फ़ वही लिखो जो उसने कहा; पासवर्ड, OTP, कार्ड नंबर या सेहत-पैसे जैसी निजी बातें कभी नहीं।")
         if any(t["name"] == "remember_fact" for t in tools):
             L.append("- remember_fact तब दो जब उपयोगकर्ता 'याद रखो' कहे, या अपने बारे में कोई स्थायी बात बताए (नाम, घर-परिवार, पसंद, परीक्षा या योजना की तारीख़)। मामूली बात पर नहीं; पासवर्ड, OTP, कार्ड नंबर कभी नहीं।")
         if any(t["name"] == "propose_rule" for t in tools):
@@ -166,8 +187,8 @@ def clean_history(raw, max_items=12, max_len=1500):
     return out
 
 
-def build_messages(persona, message, history=None, memory=None, context=None, tools=None, language="hi"):
-    msgs = [{"role": "system", "content": build_system_prompt(persona, memory, context, tools, language)}]
+def build_messages(persona, message, history=None, memory=None, context=None, tools=None, language="hi", mood=None):
+    msgs = [{"role": "system", "content": build_system_prompt(persona, memory, context, tools, language, mood)}]
     msgs += history or []
     msgs.append({"role": "user", "content": message})
     return msgs

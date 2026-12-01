@@ -111,7 +111,7 @@ fun MemoryScreen(ch: Character, onClose: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color.Black).padding(top = 8.dp)) {
+    Column(Modifier.fillMaxSize().background(Color.Transparent).padding(top = 8.dp)) {
         Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) { Text("← वापस", color = ch.accent2) }
             Text("📚 याददाश्त", color = ch.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)

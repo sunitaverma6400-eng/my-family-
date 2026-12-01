@@ -123,6 +123,38 @@ class RelayClient {
     }
 
     /** One sentence in a character's cloud voice (PCM16 base64), or null. */
+    /** Group chat: who answers? (named -> that one; otherwise Jarvis decides). null = relay unreachable. */
+    suspend fun route(base: String, token: String, message: String, registry: JSONObject): JSONObject? =
+        postOnce(base, "/family/route", token, JSONObject().put("message", message).put("registry", registry), 12)
+
+    /** At most one short remark from another family member. null = nothing (quiet is normal). */
+    suspend fun react(base: String, token: String, speaker: String, userText: String, replyText: String): JSONObject? =
+        postOnce(
+            base, "/family/react", token,
+            JSONObject().put("speaker", speaker).put("user_text", userText).put("reply_text", replyText), 20,
+        )
+
+    /** Family Room: who takes part in a scene and who opens it. null = relay unreachable. */
+    suspend fun scenePlan(
+        base: String, token: String, type: String, topic: String, actor: String, muted: List<String>, maxTurns: Int, seed: String,
+    ): JSONObject? = postOnce(
+        base, "/family/scene/plan", token,
+        JSONObject().put("type", type).put("topic", topic).put("actor", actor).put("muted", JSONArray(muted))
+            .put("max_turns", maxTurns).put("seed", seed),
+        15,
+    )
+
+    /** Family Room: ONE line of the scene. null = nothing came back (the scene tries again or stops). */
+    suspend fun sceneTurn(
+        base: String, token: String, scene: JSONObject, transcript: JSONArray, index: Int, muted: List<String>, maxChars: Int,
+        registry: JSONObject, memory: List<String>, context: JSONObject,
+    ): JSONObject? = postOnce(
+        base, "/family/scene/turn", token,
+        JSONObject().put("scene", scene).put("transcript", transcript).put("turn_index", index).put("muted", JSONArray(muted))
+            .put("max_chars", maxChars).put("registry", registry).put("memory", JSONArray(memory)).put("context", context),
+        30,
+    )
+
     suspend fun ttsQuick(base: String, token: String, character: String, text: String): JSONObject? =
         postOnce(base, "/tts", token, JSONObject().put("character", character).put("text", text), 30)
 

@@ -166,7 +166,7 @@ fun SetupScreen(ch: Character, onClose: () -> Unit) {
     val state = list.map { it to (tick >= 0 && try { it.ok(ctx) } catch (_: Exception) { false }) }
     val done = state.count { it.second }
 
-    Column(Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(Color.Transparent).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("अनुमतियाँ: एक-एक करके", color = ch.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
         Text(
@@ -289,7 +289,7 @@ fun AssistSettingsScreen(ch: Character, onClose: () -> Unit) {
     var redact by remember { mutableStateOf(p.redactTerms) }
     var talent by remember { mutableStateOf(Talent.adjustments(ctx).toString()) }
 
-    Column(Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(Color.Transparent).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("परिवार की सेटिंग", color = ch.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
 

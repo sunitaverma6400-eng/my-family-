@@ -42,9 +42,9 @@ object Tools {
     val NAMES: List<String> = RISK.keys.toList()
 
     /** In the main chat screen only memory tools run; phone actions (alarm, call, torch…) come from the bubble. */
-    val MEMORY_NAMES: List<String> = listOf("remember_fact", "propose_rule", "research", "ask_family")
+    val MEMORY_NAMES: List<String> = listOf("remember_fact", "propose_rule", "research", "ask_family", "add_note")
 
-    private val ULTRON_L2 = setOf("research", "ask_family", "recall", "usage_stats", "read_notifications", "device_info", "screen_task", "remember_fact")
+    private val ULTRON_L2 = setOf("research", "ask_family", "recall", "usage_stats", "read_notifications", "device_info", "screen_task", "remember_fact", "add_note")
     private val ULTRON_L3 = ULTRON_L2 + setOf("delegate", "propose_rule")
 
     /** Tool names this character may be offered. Ultron's list follows his access level (1 speech only, 2 Observer, 3 Analyst + approval). */
