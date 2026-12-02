@@ -448,6 +448,9 @@ class ContextWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         val app = applicationContext
         if (KillSwitch.on(app)) return Result.success()
         try {
+            PowerGuard.count("worker")
+            PowerGuard.recheck()
+            PowerGuard.logSample(app)
             ContextEngine.recordHour(app)
             val sit = ContextEngine.snapshot(app)
             val b = sit.battery

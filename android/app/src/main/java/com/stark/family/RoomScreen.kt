@@ -59,6 +59,7 @@ private val SCENE_BUTTONS = listOf(
     "morning" to "🌅 सुबह",
     "night" to "🌙 रात",
     "banter" to "😄 गपशप",
+    "debate" to "🥊 बहस",
 )
 
 /**
@@ -89,7 +90,8 @@ fun RoomScreen(vm: ChatViewModel, onClose: () -> Unit) {
         val pending = vm.pendingRoomScene
         if (pending != null) {
             vm.pendingRoomScene = null
-            Room.start(ctx, pending)
+            val bits = pending.split('|', limit = 2)  // "debate|<my question>" from the notification; plain "morning"/"night" otherwise
+            Room.start(ctx, bits[0], bits.getOrElse(1) { "" })
         }
     }
     LaunchedEffect(input) { Room.hold = input.isNotBlank() }
@@ -195,7 +197,9 @@ fun RoomScreen(vm: ChatViewModel, onClose: () -> Unit) {
                     Box(
                         Modifier.clip(RoundedCornerShape(18.dp))
                             .border(1.dp, ch.accent2.copy(alpha = if (Room.running) 0.2f else 0.6f), RoundedCornerShape(18.dp))
-                            .clickable(enabled = !Room.running) { Room.start(ctx, type) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                            .clickable(enabled = !Room.running) {
+                                Room.start(ctx, type, if (type == "debate") Prefs(ctx).lastDebateTopic else "")
+                            }.padding(horizontal = 12.dp, vertical = 7.dp),
                     ) { Text(label, color = ch.accent2.copy(alpha = if (Room.running) 0.4f else 1f), fontSize = 13.sp) }
                 }
             }

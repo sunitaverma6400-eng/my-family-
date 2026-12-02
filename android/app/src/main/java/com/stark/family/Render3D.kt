@@ -332,10 +332,10 @@ class Renderer(val model: Model) {
 
 /** A character as a lit 3D model: your .glb if there is one (and it is light enough), else the built-in one. */
 @Composable
-fun RealAvatar(c: Character, avatarSize: Dp, active: Boolean, fps: Int, lod: Int, report: Boolean) {
+fun RealAvatar(c: Character, avatarSize: Dp, active: Boolean, fps: Int, lod: Int, report: Boolean, speed: Float = 1f) {
     val ctx = LocalContext.current
     val still = LocalStarkTheme.current.reduceMotion
-    val frame = rememberLookFrame(fps, !still, LookMode.REALISTIC, report)
+    val frame = rememberLookFrame(fps, !still, LookMode.REALISTIC, report, speed)
     val rev = Looks.rev
     val renderer = remember(c.id, lod, rev) { Renderer(ModelLib.get(ctx, c, lod)) }
     Canvas(Modifier.size(avatarSize)) {

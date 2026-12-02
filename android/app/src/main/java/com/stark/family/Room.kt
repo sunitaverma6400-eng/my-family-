@@ -72,11 +72,13 @@ object Room {
 
     private val TOPIC_OF = mapOf(
         "debrief" to "task", "noticed" to "habits", "planning" to "plans", "morning" to "plans", "night" to "wellbeing", "banter" to "banter",
+        "debate" to "plans",
     )
 
     private class Turn(
         val speaker: String, val text: String, val tts: String, val end: Boolean, val why: String, val degraded: Boolean,
         val retry: Int, val proposalKind: String, val proposalText: String,
+        val deltas: JSONArray?, val event: String,
     )
 
     // ---------------- modes ----------------
@@ -134,6 +136,7 @@ object Room {
         if (ActivityTracker.current(app) == "vehicle") return "आप सफ़र में लगते हैं, इसलिए परिवार चुप है"
         if (OverlayService.taskRunning) return "अभी कोई स्क्रीन-काम चल रहा है"
         if (automatic && Proactive.inQuiet(p, minuteNow())) return "शांत घंटे चल रहे हैं"
+        if (automatic && !PowerGuard.autoTalkAllowed(app)) return "🔋 बैटरी बचत चालू है, इसलिए अपने-आप की बातचीत बंद है"
         return null
     }
 
@@ -203,8 +206,10 @@ object Room {
     fun afterTask(ctx: Context, who: String, goal: String, taskStatus: String) {
         val app = ctx.applicationContext
         val p = Prefs(app)
+        val forgave = if (taskStatus != "stopped") Dynamics.afterTask(app, who, taskStatus == "ok") else false
         if (!p.roomEnabled || !p.roomAfterTasks || taskStatus == "stopped") return
-        start(app, "debrief", "काम: " + goal.take(100) + (if (taskStatus == "ok") " (पूरा हुआ)" else " (पूरा नहीं हुआ)"), who, true)
+        val mark = if (forgave) " — " + Dynamics.FORGIVE_MARK + " के बाद इस बार सही" else ""
+        start(app, "debrief", "काम: " + goal.take(100) + (if (taskStatus == "ok") " (पूरा हुआ)" else " (पूरा नहीं हुआ)") + mark, who, true)
     }
 
     // ---------------- the scene ----------------
@@ -225,7 +230,10 @@ object Room {
         }
         val ctxJson: JSONObject = try { Tools.context(app) } catch (e: Exception) { JSONObject() }
         val j0: JSONObject? = try {
-            RelayClient().sceneTurn(p.relayUrl, p.token, scj, tr, idx, p.roomMutedList(), p.roomMaxChars, Talent.adjustments(app), mem, ctxJson)
+            RelayClient().sceneTurn(
+                p.relayUrl, p.token, scj, tr, idx, p.roomMutedList(), p.roomMaxChars, Talent.adjustments(app), mem, ctxJson,
+                Dynamics.payload(app, sc.participants),
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -237,6 +245,7 @@ object Room {
             speaker = j.optString("speaker"), text = j.optString("text").trim(), tts = j.optString("tts"), end = j.optBoolean("end"),
             why = j.optString("why"), degraded = j.optBoolean("degraded"), retry = j.optInt("retry_after_s", 10),
             proposalKind = pr?.optString("kind").orEmpty(), proposalText = pr?.optString("text").orEmpty(),
+            deltas = j.optJSONArray("deltas"), event = j.optString("event"),
         )
     }
 
@@ -246,7 +255,10 @@ object Room {
             Speaker.awaitDone(15_000)  // let the character finish reporting first
             delay(1200)
         }
-        val pj = RelayClient().scenePlan(p.relayUrl, p.token, type, topic, actor, p.roomMutedList(), 6, System.currentTimeMillis().toString())
+        val pj = RelayClient().scenePlan(
+            p.relayUrl, p.token, type, topic, actor, p.roomMutedList(), 6, System.currentTimeMillis().toString(),
+            Dynamics.payload(app, emptyList()),
+        )
         val sj = pj?.optJSONObject("scene")
         if (sj == null) {
             status = if (pj == null) "Relay से बात नहीं हो पाई" else "बातचीत के लिए कम से कम दो किरदार चाहिए (म्यूट जाँचिए)"
@@ -329,6 +341,9 @@ object Room {
                     addLine(Line(t.speaker, t.text))
                     current = t.speaker
                     p.bumpRoomUsed()
+                    PowerGuard.count("family")
+                    Dynamics.applyDeltas(app, t.deltas)
+                    if (t.event == "vision_right") addLine(Line("system", "🤝 Ultron ने मजबूरी में माना कि इस बार Vision सही था।"))
                     idx++
                     val finished = t.end || idx >= maxTurns
                     if (!finished) pre = async { fetch(app, sc, transcript.toList(), idx, maxTurns) }  // written while this line is spoken
@@ -344,6 +359,9 @@ object Room {
             }
         } finally {
             pre?.cancel()
+        }
+        if (sc.type == "debate" && transcript.any { it.first != "user" }) {
+            addLine(Line("system", Dynamics.tensionText(app)))
         }
         finish(app, sc, transcript)
     }

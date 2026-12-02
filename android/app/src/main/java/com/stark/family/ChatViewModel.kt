@@ -260,6 +260,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         Mood.touch(getApplication<Application>(), ch.id)
                         Feedback.event(getApplication<Application>(), ch.id, "ok")
                         Mood.fromUserText(getApplication<Application>(), ch.id, t)
+                        Dynamics.onUserText(getApplication<Application>(), t)
                         for (c in r.toolCalls.filter { it.name in names }.take(3)) {
                             if (KillSwitch.on(getApplication<Application>())) {
                                 list.add(Msg(Kind.NOTE, "⛔ kill switch चालू है: कोई क्रिया नहीं हुई।"))

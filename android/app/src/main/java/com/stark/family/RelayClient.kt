@@ -97,6 +97,7 @@ class RelayClient {
 
     /** One attempt with its own time limit and no retries: for speech, where a late answer is useless. null = failed. */
     private suspend fun postOnce(base: String, path: String, token: String, body: JSONObject, seconds: Long): JSONObject? {
+        PowerGuard.count("relay")
         val req = try {
             Request.Builder().url(base.trim().trimEnd('/') + path).header("X-App-Token", token)
                 .post(body.toString().toRequestBody(jsonType)).build()
@@ -137,21 +138,33 @@ class RelayClient {
     /** Family Room: who takes part in a scene and who opens it. null = relay unreachable. */
     suspend fun scenePlan(
         base: String, token: String, type: String, topic: String, actor: String, muted: List<String>, maxTurns: Int, seed: String,
+        dyn: JSONObject? = null,
     ): JSONObject? = postOnce(
         base, "/family/scene/plan", token,
         JSONObject().put("type", type).put("topic", topic).put("actor", actor).put("muted", JSONArray(muted))
-            .put("max_turns", maxTurns).put("seed", seed),
+            .put("max_turns", maxTurns).put("seed", seed).also { mergeInto(it, dyn) },
         15,
     )
+
+    /** Copies every key of [extra] (the family-dynamics fields: offsets, moods, soft) into [body]. */
+    private fun mergeInto(body: JSONObject, extra: JSONObject?) {
+        if (extra == null) return
+        val keys = extra.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            body.put(k, extra.get(k))
+        }
+    }
 
     /** Family Room: ONE line of the scene. null = nothing came back (the scene tries again or stops). */
     suspend fun sceneTurn(
         base: String, token: String, scene: JSONObject, transcript: JSONArray, index: Int, muted: List<String>, maxChars: Int,
-        registry: JSONObject, memory: List<String>, context: JSONObject,
+        registry: JSONObject, memory: List<String>, context: JSONObject, dyn: JSONObject? = null,
     ): JSONObject? = postOnce(
         base, "/family/scene/turn", token,
         JSONObject().put("scene", scene).put("transcript", transcript).put("turn_index", index).put("muted", JSONArray(muted))
-            .put("max_chars", maxChars).put("registry", registry).put("memory", JSONArray(memory)).put("context", context),
+            .put("max_chars", maxChars).put("registry", registry).put("memory", JSONArray(memory)).put("context", context)
+            .also { mergeInto(it, dyn) },
         30,
     )
 

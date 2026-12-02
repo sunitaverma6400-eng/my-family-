@@ -389,4 +389,66 @@ class Prefs(ctx: Context) {
     var useModels: Boolean
         get() = sp.getBoolean("look_use_models", true)
         set(v) { sp.edit().putBoolean("look_use_models", v).apply() }
+
+    // ---- Family dynamics (M16) ----
+    /** Relationships drift (tension rises after arguments, eases when Vision is right) and slowly return to normal. Words only. */
+    var dynamicsOn: Boolean
+        get() = sp.getBoolean("dyn_on", true)
+        set(v) { sp.edit().putBoolean("dyn_on", v).apply() }
+
+    /** When I sound tired or it is very late, the family gets gentle: no Ultron sparring, Vision and Jarvis take over. */
+    var softOn: Boolean
+        get() = sp.getBoolean("dyn_soft", true)
+        set(v) { sp.edit().putBoolean("dyn_soft", v).apply() }
+
+    /** JSON {"ultron>vision": {"v": drift -0.4..0.4, "ts": when}}: how far each relationship has moved from its starting value. */
+    var dynJson: String
+        get() = sp.getString("dyn_offsets", "{}") ?: "{}"
+        set(v) { sp.edit().putString("dyn_offsets", v).apply() }
+
+    /** The last time my own words sounded tired or low (a few hours of gentleness follow). */
+    var lastTiredTs: Long
+        get() = sp.getLong("dyn_tired_ts", 0L)
+        set(v) { sp.edit().putLong("dyn_tired_ts", v).apply() }
+
+    /** Offer the Ultron-Vision debate (a notification, never a surprise voice) when I ask a decision or values question. */
+    var debateOn: Boolean
+        get() = sp.getBoolean("debate_on", true)
+        set(v) { sp.edit().putBoolean("debate_on", v).apply() }
+
+    var debateLast: Long
+        get() = sp.getLong("debate_last", 0L)
+        set(v) { sp.edit().putLong("debate_last", v).apply() }
+
+    var lastDebateTopic: String
+        get() = sp.getString("debate_topic", "") ?: ""
+        set(v) { sp.edit().putString("debate_topic", v).apply() }
+
+    fun debateOffersToday(): Int = if (sp.getString("debate_day", "") == dayKey()) sp.getInt("debate_used", 0) else 0
+
+    fun noteDebateOffer() {
+        sp.edit().putString("debate_day", dayKey()).putInt("debate_used", debateOffersToday() + 1)
+            .putLong("debate_last", System.currentTimeMillis()).apply()
+    }
+
+    // ---- Battery guard (M16) ----
+    /** Lets the app slow its own background work down by itself when the battery is low, the phone is hot, or battery saver is on. */
+    var guardOn: Boolean
+        get() = sp.getBoolean("guard_on", true)
+        set(v) { sp.edit().putBoolean("guard_on", v).apply() }
+
+    /** Pause "name se bulana" listening at night (quiet hours) while the screen is off. */
+    var wakeNightPause: Boolean
+        get() = sp.getBoolean("guard_wake_night", true)
+        set(v) { sp.edit().putBoolean("guard_wake_night", v).apply() }
+
+    /** JSON {"day": "yyyy-MM-dd", "c": {"wake": 12, ...}}: how often each part of the app woke up today. */
+    var guardCounts: String
+        get() = sp.getString("guard_counts", "") ?: ""
+        set(v) { sp.edit().putString("guard_counts", v).apply() }
+
+    /** JSON [[time, battery %, charging 0/1, profile 0..2], ...] about every 15 minutes, the last 24 hours. */
+    var guardLog: String
+        get() = sp.getString("guard_log", "[]") ?: "[]"
+        set(v) { sp.edit().putString("guard_log", v).apply() }
 }

@@ -69,27 +69,31 @@ private val CARD = Color(0xFF0A0A0A)
 @Composable
 fun Avatar(c: Character, avatarSize: Dp, active0: Boolean, spot: Spot = Spot.LIST, force: LookMode? = null) {
     val look = rememberLook(c.id, spot, avatarSize.value, force)
+    val ctx = LocalContext.current
+    // mood colours the animation a little: a sad one moves slower, a happy one quicker (re-read every 10 seconds with the look)
+    val speed = remember(look) { 1f + 0.35f * Mood.get(ctx, c.id) }
     when (look.mode) {
-        LookMode.STYLIZED -> StylizedAvatar(c, avatarSize, active0)
-        LookMode.HOLOGRAM -> HoloAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, spot == Spot.MAIN)
-        LookMode.REALISTIC -> RealAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, look.lod, spot == Spot.MAIN)
+        LookMode.STYLIZED -> StylizedAvatar(c, avatarSize, active0, speed)
+        LookMode.HOLOGRAM -> HoloAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, spot == Spot.MAIN, speed)
+        LookMode.REALISTIC -> RealAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, look.lod, spot == Spot.MAIN, speed)
     }
 }
 
 /** The stylized look: rotating HUD rings in the character colours (light on battery; the default for the bubble). */
 @Composable
-fun StylizedAvatar(c: Character, avatarSize: Dp, active0: Boolean) {
+fun StylizedAvatar(c: Character, avatarSize: Dp, active0: Boolean, speed: Float = 1f) {
     val active = active0 || Speaker.speaking  // rings speed up while the character is speaking
     val still = LocalStarkTheme.current.reduceMotion  // "reduce motion": the rings barely move
+    val k = speed.coerceIn(0.5f, 1.5f)  // mood: sad = slower, happy = quicker
     val t = rememberInfiniteTransition(label = "avatar")
     val spin by t.animateFloat(
         initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(if (still) 3_600_000 else if (active) 2200 else 9000, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(if (still) 3_600_000 else ((if (active) 2200 else 9000) / k).toInt(), easing = LinearEasing)),
         label = "spin",
     )
     val pulse by t.animateFloat(
         initialValue = 0.85f, targetValue = 1.12f,
-        animationSpec = infiniteRepeatable(tween(if (still) 3_600_000 else if (active) 450 else 1800), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(if (still) 3_600_000 else ((if (active) 450 else 1800) / k).toInt()), RepeatMode.Reverse),
         label = "pulse",
     )
     Canvas(Modifier.size(avatarSize)) {

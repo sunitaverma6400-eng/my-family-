@@ -96,7 +96,7 @@ object Household {
     /** Rate-limited (a few a day, minutes apart), never during a screen task, never with the kill switch on. Quiet is normal. */
     suspend fun react(ctx: Context, speaker: String, userText: String, replyText: String): Reaction? {
         val p = Prefs(ctx)
-        if (!p.reactionsOn || KillSwitch.on(ctx) || OverlayService.taskRunning) return null
+        if (!p.reactionsOn || KillSwitch.on(ctx) || OverlayService.taskRunning || !PowerGuard.autoTalkAllowed(ctx)) return null
         if (p.reactionsUsedToday() >= p.reactionsPerDay) return null
         if (System.currentTimeMillis() - p.lastReaction < 10 * 60_000L) return null
         if (p.relayUrl.isBlank() || p.token.isBlank()) return null

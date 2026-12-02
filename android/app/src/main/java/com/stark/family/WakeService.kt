@@ -129,7 +129,7 @@ class WakeService : Service() {
             return
         }
         val should = !KillSwitch.on(this) && Ears.hasMic(this) && !Speaker.speaking && !Ears.listening &&
-            System.currentTimeMillis() >= holdUntil && (!p.wakeScreenOnly || screenOn)
+            System.currentTimeMillis() >= holdUntil && (!p.wakeScreenOnly || screenOn) && PowerGuard.wakeAllowed(this, screenOn)
         if (should) {
             if (!active) startListening()
         } else if (active) {
@@ -159,15 +159,18 @@ class WakeService : Service() {
             override fun onResults(results: Bundle?) {
                 val t = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 if (t.isNotBlank()) handle(t, true)
+                holdUntil = maxOf(holdUntil, System.currentTimeMillis() + PowerGuard.wakeGapMs(this@WakeService))  // battery saver: rest between rounds
                 main.post { stopListening() } // the next round starts from the tick
             }
             override fun onError(error: Int) {
                 if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) Prefs(this@WakeService).wakeOn = false
+                holdUntil = maxOf(holdUntil, System.currentTimeMillis() + PowerGuard.wakeGapMs(this@WakeService))
                 main.post { stopListening() }
             }
         })
         rec = r
         active = true
+        PowerGuard.count("wake")
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")

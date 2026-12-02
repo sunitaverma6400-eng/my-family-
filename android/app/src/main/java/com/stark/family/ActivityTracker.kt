@@ -34,8 +34,13 @@ object ActivityTracker {
     fun start(ctx: Context) {
         val app = ctx.applicationContext
         if (KillSwitch.on(app) || !Prefs(app).sensorOn("activity") || !hasPermission(app)) return
+        val every = PowerGuard.activityIntervalMs(app)  // battery guard: slower when the battery is low, off when it is very low
+        if (every <= 0L) {
+            stop(app)
+            return
+        }
         try {
-            ActivityRecognition.getClient(app).requestActivityUpdates(120_000L, pending(app))
+            ActivityRecognition.getClient(app).requestActivityUpdates(every, pending(app))
         } catch (_: SecurityException) {
         } catch (_: Exception) {
         }
@@ -74,6 +79,7 @@ class ActivityReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (!ActivityRecognitionResult.hasResult(intent)) return
         val r = ActivityRecognitionResult.extractResult(intent) ?: return
+        PowerGuard.count("activity")
         ActivityTracker.save(ctx, r.mostProbableActivity.type)
     }
 }

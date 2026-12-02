@@ -9,11 +9,12 @@ import hashlib
 import re
 from collections import Counter
 
+import dynamics as dyn
 import family as family_mod
 import household as hh
 import research as research_mod
 from family import _brief, _obj
-from prompting import language_ok, strip_emoji
+from prompting import language_ok, mood_line, strip_emoji
 from router import AllBusy
 
 SCENES = {
@@ -35,6 +36,9 @@ SCENES = {
     "banter": {"label": "घर की गपशप", "topic": "घर की हल्की-फुल्की नोक-झोंक",
                "cast": [], "opener": "",
                "brief": "घर की हल्की-फुल्की नोक-झोंक: अपने रिश्तों के अंदाज़ में, मज़ाकिया पर प्यार से। किसी की बेइज़्ज़ती या उपयोगकर्ता की निजी बात नहीं।"},
+    "debate": {"label": "Ultron और Vision की बहस", "topic": "एक फ़ैसले पर Ultron और Vision की अलग-अलग राय",
+               "cast": ["ultron", "vision", "jarvis"], "opener": "ultron",
+               "brief": "दो किरदारों की आपसी बहस है; नीचे दिए नियम और रिश्ते की स्थिति देखकर बोलो।"},
     "free": {"label": "आपकी बात पर", "topic": "उपयोगकर्ता की अपनी बात",
              "cast": ["jarvis", "friday", "edith", "vision", "ultron"], "opener": "",
              "brief": "उपयोगकर्ता ने बीच में अपनी बात कही है। पहले उसका सीधा जवाब दो, फिर बाक़ी लोग छोटी टिप्पणी जोड़ें।"},
@@ -69,14 +73,27 @@ def banter_cast(personas, muted, seed):
     return [a, b] + rest[:1]
 
 
-def plan_scene(stype, topic, actor, personas, muted=(), max_turns=None, seed_text=""):
-    """The cast (3-4 characters), the opener and the turn limit. Returns None if fewer than 2 can take part."""
+def plan_scene(stype, topic, actor, personas, muted=(), max_turns=None, seed_text="", offsets=None, soft=False):
+    """The cast (3-4 characters), the opener and the turn limit. Returns None if fewer than 2 can take part.
+
+    soft = I seem tired or low: no Ultron sparring (a debate becomes a calm Vision and Jarvis talk).
+    """
     stype = stype if stype in SCENES else "banter"
     spec = SCENES[stype]
     muted = set(muted or ())
+    offsets = dyn.sanitize_offsets(offsets)
+    soft = bool(soft)
     seed = _seed(stype, topic, seed_text)
-    if stype == "banter":
-        cast = banter_cast(personas, muted, seed)
+    label = spec["label"]
+    if stype == "debate":
+        want = ["vision", "jarvis"] if soft else ["ultron", "vision", "jarvis"]
+        cast = [c for c in want if c in personas and c not in muted]
+        if not ({"vision", "jarvis"} if soft else {"ultron", "vision"}).issubset(set(cast)):
+            return None
+        if soft:
+            label = "Vision और Jarvis की शांत बातचीत"
+    elif stype == "banter":
+        cast = banter_cast(personas, muted | ({"ultron"} if soft and actor != "ultron" else set()), seed)
     else:
         cast = []
         if stype == "debrief" and actor in personas and actor not in muted:
@@ -85,6 +102,8 @@ def plan_scene(stype, topic, actor, personas, muted=(), max_turns=None, seed_tex
             if c in personas and c not in muted and c not in cast:
                 cast.append(c)
         cast = cast[:4]
+        if soft:
+            cast = [c for c in cast if c != "ultron" or c == actor]
     if len(cast) < 2:
         return None
     opener = spec["opener"]
@@ -95,8 +114,10 @@ def plan_scene(stype, topic, actor, personas, muted=(), max_turns=None, seed_tex
         mt = int(max_turns) if max_turns is not None else DEFAULT_MAX_TURNS
     except (TypeError, ValueError):
         mt = DEFAULT_MAX_TURNS
-    return {"type": stype, "label": spec["label"], "topic": (topic or "").strip()[:200] or spec["topic"], "participants": cast,
-            "opener": opener, "actor": actor if actor in personas else "", "max_turns": max(2, min(MAX_TURNS_CAP, mt))}
+    if stype == "debate":
+        mt = dyn.debate_max_turns(offsets, soft)  # the two answer each other 2-3 times, then it stops or I step in
+    return {"type": stype, "label": label, "topic": (topic or "").strip()[:200] or spec["topic"], "participants": cast,
+            "opener": opener, "actor": actor if actor in personas else "", "max_turns": max(2, min(MAX_TURNS_CAP, mt)), "soft": soft}
 
 
 # ---------------- what the user said in the middle ----------------
@@ -138,13 +159,17 @@ def _talent_map(text, personas, adj=None):
         return {}
 
 
-def pick_speaker(scene, transcript, turn_index, personas, muted=(), adj=None):
+def pick_speaker(scene, transcript, turn_index, personas, muted=(), adj=None, offsets=None, soft=False):
     """The next speaker. After my remark: the one I named, else the best fit among those present (Jarvis if unsure).
     Otherwise by relationship pull to whoever spoke last, talent for the topic, fairness, and the Ultron-Vision tension."""
     muted = set(muted or ())
     parts = [c for c in scene.get("participants", []) if c in personas and c not in muted]
     last = transcript[-1] if transcript else None
     if last and last.get("who") == "user":
+        if scene.get("type") == "debate":  # I took a side ("Vision सही है" is a verdict, not a call): the OTHER one answers
+            side = dyn.side_speaker(last.get("text", ""))
+            if side and side in parts:
+                return side
         named = hh.detect_named(last.get("text", ""), list(personas))
         if named and named[0] not in muted:
             return named[0]
@@ -157,6 +182,12 @@ def pick_speaker(scene, transcript, turn_index, personas, muted=(), adj=None):
         op = scene.get("opener")
         return op if op in parts else parts[0]
     last_who = last.get("who")
+    if scene.get("type") == "debate":
+        who = dyn.debate_speaker(scene, turn_index, soft, parts)
+        if who == last_who:
+            who = next((c for c in parts if c != last_who and c in ("ultron", "vision")), None) or next((c for c in parts if c != last_who), who)
+        if who:
+            return who
     counts = Counter(t.get("who") for t in transcript if t.get("who") in parts)
     talent = _talent_map((scene.get("topic", "") + " " + last.get("text", "")), personas, adj)
     best, best_s = None, -9.0
@@ -212,6 +243,9 @@ def turn(router, personas, data, prio_ctx=None, tts_prep=None):
         max_chars = max(60, min(300, int(data.get("max_chars") or 140)))
     except (TypeError, ValueError):
         max_chars = 140
+    offsets = dyn.sanitize_offsets(data.get("offsets"))
+    moods = dyn.sanitize_moods(data.get("moods"))
+    soft = dyn.is_soft(data, transcript)
 
     all_text = " ".join([scene.get("topic", "")] + [t["text"] for t in transcript])
     if research_mod.is_sensitive_topic(all_text):
@@ -219,7 +253,7 @@ def turn(router, personas, data, prio_ctx=None, tts_prep=None):
     if idx >= max_turns:
         return {"degraded": False, "speaker": None, "text": "", "end": True, "why": "max_turns"}
 
-    speaker = pick_speaker(scene, transcript, idx, personas, muted, adj)
+    speaker = pick_speaker(scene, transcript, idx, personas, muted, adj, offsets=offsets, soft=soft)
     if speaker is None or speaker not in personas:
         return {"degraded": False, "speaker": None, "text": "", "end": True, "why": "nobody_available"}
 
@@ -230,7 +264,7 @@ def turn(router, personas, data, prio_ctx=None, tts_prep=None):
     spec = SCENES.get(scene.get("type"), SCENES["banter"])
     present = ", ".join(_name(personas, c) for c in scene["participants"] if c in personas)
     last_who = next((t["who"] for t in reversed(transcript) if t["who"] not in ("user", speaker)), None)
-    link = hh.pair(speaker, last_who) if last_who else None
+    link = dyn.live_pair(speaker, last_who, offsets) if last_who else None
     sys_lines = [_brief(me, data.get("memory") if isinstance(data.get("memory"), list) else None),
                  "# परिवार की बातचीत (उपयोगकर्ता यह सब देख-सुन रहा है; कुछ भी छिपा नहीं है)",
                  f"बातचीत का प्रकार: {spec['label']}। विषय: {scene.get('topic', spec['topic'])}",
@@ -251,6 +285,26 @@ def turn(router, personas, data, prio_ctx=None, tts_prep=None):
         "कोई वादा, कोई काम करने का दावा, कोई औज़ार, कोई नई जानकारी मत गढ़ो; जो याददाश्त या संदर्भ में नहीं, उपयोगकर्ता के बारे में मत कहो।",
         "उपयोगकर्ता से सीधे कहना हो तो उसी संबोधन में कहो जो तुम उसके लिए इस्तेमाल करते हो। उसे कभी दोष या अपराधबोध मत दो।",
     ]
+    is_debate = scene.get("type") == "debate"
+    user_side = dyn.siding(transcript[-1]["text"]) if (reply_to_user and is_debate) else None
+    ml = mood_line(moods.get(speaker))
+    if ml:
+        sys_lines.append(ml)
+    if link and last_who:
+        sys_lines.append(dyn.tension_line(speaker, last_who, offsets))
+    if is_debate:
+        sys_lines.append(dyn.SOFT_DEBATE_BRIEF if soft else dyn.DEBATE_BRIEF)
+        if speaker == "jarvis" and not soft:
+            sys_lines.append(dyn.JARVIS_CALM)
+        if user_side == "vision" and speaker == "ultron":
+            sys_lines.append(dyn.CONCEDE_LINE)
+        if user_side == "ultron" and speaker == "vision":
+            sys_lines.append(dyn.GRACE_LINE)
+    elif soft:
+        sys_lines.append("उपयोगकर्ता आज थका या उदास लगता है: नोक-झोंक और ताने बंद, लहजा नरम, जवाब छोटे।")
+    robot = dyn.little_robot_hint(speaker, scene, personas)
+    if robot:
+        sys_lines.append(robot)
     if reply_to_user:
         sys_lines.append("आख़िरी पंक्ति उपयोगकर्ता की है: पहले सीधे उसी का जवाब दो।")
     lines = [f"{_name(personas, t['who'])}: {t['text']}" for t in transcript]
@@ -270,11 +324,15 @@ def turn(router, personas, data, prio_ctx=None, tts_prep=None):
         return {"degraded": True, "speaker": speaker, "text": "", "end": False, "why": "busy", "retry_after_s": e.retry_after_s}
     obj = _obj(res.text)
     text = _clip(strip_emoji(str(obj.get("say") or "")), max_chars)
-    base = {"degraded": False, "speaker": speaker, "provider": res.provider, "model": res.model, "proposal": proposal}
+    base = {"degraded": False, "speaker": speaker, "provider": res.provider, "model": res.model, "proposal": proposal, "deltas": [], "event": "", "soft": soft}
     if not text or not language_ok(text):
         return {**base, "text": "", "end": idx + 1 >= max_turns, "why": "skipped"}
     if any(_same(text, t["text"]) for t in transcript[-6:]):
         return {**base, "text": "", "end": idx + 1 >= max_turns, "why": "repeat"}
     end = (idx + 1 >= max_turns) or (bool(obj.get("end")) and idx + 1 >= 3 and not reply_to_user)
     spoken = tts_prep.prepare(text)[:500] if tts_prep else text
-    return {**base, "text": text, "tts": spoken, "end": end, "why": "ok"}
+    deltas, event = [], ""
+    if is_debate:
+        pairs, event = dyn.debate_deltas(speaker, last_who, soft, user_side)
+        deltas = [{"pair": pr, "delta": d} for pr, d in pairs]
+    return {**base, "text": text, "tts": spoken, "end": end, "why": "ok", "deltas": deltas, "event": event}

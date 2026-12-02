@@ -261,7 +261,8 @@ def create_app(router=None, personas=None, token=None):
         data = request.get_json(silent=True) or {}
         muted = data.get("muted") if isinstance(data.get("muted"), list) else []
         scene = roommod.plan_scene(str(data.get("type") or "banter"), str(data.get("topic") or ""), str(data.get("actor") or "").lower(),
-                                   personas, muted, data.get("max_turns"), str(data.get("seed") or ""))
+                                   personas, muted, data.get("max_turns"), str(data.get("seed") or ""),
+                                   offsets=data.get("offsets"), soft=bool(data.get("soft")))
         if scene is None:
             return jsonify(scene=None, why="not_enough_participants")
         return jsonify(scene=scene, why="ok")

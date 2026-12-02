@@ -37,6 +37,9 @@ import kotlin.math.sin
 class LookFrame {
     val t = mutableFloatStateOf(0f)
     val level = mutableFloatStateOf(0f)
+
+    /** How fast time runs for this character: its mood slows (sad) or quickens (happy) the animation a little. */
+    @Volatile var speed = 1f
 }
 
 /**
@@ -46,9 +49,10 @@ class LookFrame {
  * - [animate] = false (reduce motion) freezes time at 0: one still picture, no loop at all.
  */
 @Composable
-fun rememberLookFrame(fps: Int, animate: Boolean, mode: LookMode, report: Boolean): LookFrame {
+fun rememberLookFrame(fps: Int, animate: Boolean, mode: LookMode, report: Boolean, speed: Float = 1f): LookFrame {
     val view = LocalView.current
     val frame = remember { LookFrame() }
+    SideEffect { frame.speed = speed.coerceIn(0.5f, 1.5f) }
     LaunchedEffect(fps, animate, mode, report) {
         if (!animate) {
             frame.t.floatValue = 0f
@@ -71,6 +75,7 @@ private suspend fun runLookLoop(frame: LookFrame, fps: Int, mode: LookMode, repo
     var lastDraw = 0L
     var winStart = 0L
     var drawn = 0
+    var acc = 0f
     while (true) {
         val now = withFrameNanos { it }
         if (start == 0L) {
@@ -80,8 +85,9 @@ private suspend fun runLookLoop(frame: LookFrame, fps: Int, mode: LookMode, repo
             continue
         }
         if (now - lastDraw >= step - 3_000_000L) {
+            acc += ((now - lastDraw) / 1_000_000_000f) * frame.speed
             lastDraw = now
-            frame.t.floatValue = ((now - start) / 1_000_000L) / 1000f
+            frame.t.floatValue = acc
             frame.level.floatValue = if (Speaker.speaking) Speaker.level else 0f
             drawn++
         }
@@ -139,9 +145,9 @@ half4 main(float2 p) {
 
 /** A character as a hologram. Uses the shader on Android 13+, and a plain-canvas imitation everywhere else (or if the shader fails). */
 @Composable
-fun HoloAvatar(c: Character, avatarSize: Dp, active: Boolean, fps: Int, report: Boolean) {
+fun HoloAvatar(c: Character, avatarSize: Dp, active: Boolean, fps: Int, report: Boolean, speed: Float = 1f) {
     val still = LocalStarkTheme.current.reduceMotion
-    val frame = rememberLookFrame(fps, !still, LookMode.HOLOGRAM, report)
+    val frame = rememberLookFrame(fps, !still, LookMode.HOLOGRAM, report, speed)
     if (Build.VERSION.SDK_INT >= 33) {
         HoloAgsl(c, avatarSize, active, still, frame)
     } else {
