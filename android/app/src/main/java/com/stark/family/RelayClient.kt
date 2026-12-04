@@ -30,6 +30,16 @@ class RelayClient {
     class StreamUnavailable(message: String) : Exception(message)
 
     private val http = OkHttpClient.Builder()
+        // M17 contract: tell the relay which app/API this is, so a version mismatch is reported instead of mysterious.
+        .addInterceptor { chain ->
+            chain.proceed(
+                chain.request().newBuilder()
+                    .header("X-App-Version", BuildConfig.VERSION_NAME)
+                    .header("X-App-Version-Code", BuildConfig.VERSION_CODE.toString())
+                    .header("X-Api-Version", "1")
+                    .build(),
+            )
+        }
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(75, TimeUnit.SECONDS)
         .writeTimeout(20, TimeUnit.SECONDS)
@@ -368,6 +378,12 @@ class RelayClient {
 
 fun formatBrain(j: JSONObject): String {
     val sb = StringBuilder()
+    j.optJSONObject("relay")?.let { rel ->
+        sb.append("RELAY ${rel.optString("relay_version")} · API v${rel.optInt("api_version")} · app ${BuildConfig.VERSION_NAME}\n")
+        val c = j.optJSONObject("app_compat")
+        if (c != null && c.optString("status") != "ok") sb.append("⚠ ${c.optString("detail")}\n")
+        sb.append("\n")
+    }
     val provs = j.getJSONObject("providers")
     provs.keys().forEach { name ->
         val p = provs.getJSONObject(name)

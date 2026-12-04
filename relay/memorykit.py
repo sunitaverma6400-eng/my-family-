@@ -25,10 +25,10 @@ TASKS = {
     "daily": (
         "तुम 'याददाश्त-सहायक' हो। " + DATA_NOTE + " नीचे उपयोगकर्ता और AI परिवार की एक दिन की बातचीत है। "
         'सिर्फ़ एक JSON ऑब्जेक्ट लौटाओ: {"summary": "3 से 5 वाक्य, हिंदी में", '
-        '"facts": [{"text": "उपयोगकर्ता के बारे में स्थायी बात, एक वाक्य", "importance": 1-5}], '
+        '"facts": [{"text": "उपयोगकर्ता के बारे में स्थायी बात, एक वाक्य", "importance": 1-5, "explicit": true या false, "confidence": 0-100}], '
         '"habits": ["बार-बार दिखने वाली आदत"], '
         '"notes": [{"character": "ultron", "text": "उस किरदार की नज़र से एक छोटी बात"}]}। '
-        "नियम: facts में सिर्फ़ वही जो उपयोगकर्ता ने ख़ुद बताया (अनुमान नहीं); पासवर्ड, OTP, कार्ड नंबर कभी नहीं; "
+        "नियम: facts में सिर्फ़ वही जो उपयोगकर्ता ने ख़ुद बताया (अनुमान नहीं; explicit=true तभी जब उपयोगकर्ता ने साफ़ शब्दों में कहा, वरना false; confidence = तुम्हें कितना पक्का लगता है); पासवर्ड, OTP, कार्ड नंबर कभी नहीं; "
         "अधिकतम 6 facts, 3 habits, 4 notes; कुछ न हो तो खाली सूची।"
     ),
     "weekly": (
@@ -88,8 +88,13 @@ def parse_summary(kind, text, valid_chars):
         t = _clip(f.get("text") if isinstance(f, dict) else f, 160)
         imp = f.get("importance", 3) if isinstance(f, dict) else 3
         imp = imp if isinstance(imp, int) and not isinstance(imp, bool) and 1 <= imp <= 5 else 3
+        conf = f.get("confidence", 70) if isinstance(f, dict) else 70
+        conf = conf if isinstance(conf, (int, float)) and not isinstance(conf, bool) and conf == conf else 70
+        conf = max(0, min(100, int(conf)))
+        explicit = f.get("explicit", True) if isinstance(f, dict) else True
+        explicit = explicit if isinstance(explicit, bool) else True
         if t and not is_sensitive(t):
-            out["facts"].append({"text": t, "importance": imp})
+            out["facts"].append({"text": t, "importance": imp, "explicit": explicit, "confidence": conf})
     for h in (obj.get("habits") if isinstance(obj.get("habits"), list) else [])[:3]:
         t = _clip(h, 120)
         if t and not is_sensitive(t):

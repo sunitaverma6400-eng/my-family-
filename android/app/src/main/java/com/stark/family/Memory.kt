@@ -1,6 +1,7 @@
 package com.stark.family
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
@@ -13,6 +14,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -43,6 +45,14 @@ data class Fact(
     val character: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
+    /** M17 provenance: "stated" = the user said it (or confirmed it); "inferred" = a guess/pattern, never a confirmed fact. */
+    @ColumnInfo(defaultValue = "'stated'") val origin: String = "stated",
+    /** 0..100: how sure we are. Stated facts are 100. */
+    @ColumnInfo(defaultValue = "100") val confidence: Int = 100,
+    /** Optional project group, set by starting a note with #tag. */
+    @ColumnInfo(defaultValue = "''") val project: String = "",
+    /** id of the fact this one contradicts (0 = none). Both stay out of the AI's context until the user picks one. */
+    @ColumnInfo(defaultValue = "0") val conflictWith: Long = 0,
 )
 
 /** Raw time-stamped talk. */
@@ -104,15 +114,29 @@ interface MemoryDao {
     @Query("DELETE FROM notes WHERE id = :id") suspend fun deleteNote(id: Long)
 }
 
-@Database(entities = [Fact::class, Episode::class, Summary::class, Note::class], version = 1, exportSchema = false)
+@Database(entities = [Fact::class, Episode::class, Summary::class, Note::class], version = 2, exportSchema = false)
 abstract class MemoryDb : RoomDatabase() {
     abstract fun dao(): MemoryDao
 
     companion object {
         @Volatile private var inst: MemoryDb? = null
 
+        /** v1 -> v2 (M17): provenance columns. Existing rows keep their data; nothing is deleted. */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE facts ADD COLUMN origin TEXT NOT NULL DEFAULT 'stated'")
+                db.execSQL("ALTER TABLE facts ADD COLUMN confidence INTEGER NOT NULL DEFAULT 100")
+                db.execSQL("ALTER TABLE facts ADD COLUMN project TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE facts ADD COLUMN conflictWith INTEGER NOT NULL DEFAULT 0")
+                // Habits were always pattern-guesses; model-extracted facts were told to keep only what the user said.
+                db.execSQL("UPDATE facts SET origin = 'inferred', confidence = 60 WHERE source = 'auto' AND kind = 'habit'")
+                db.execSQL("UPDATE facts SET confidence = 70 WHERE source = 'auto' AND kind != 'habit'")
+            }
+        }
+
         fun get(ctx: Context): MemoryDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, MemoryDb::class.java, "memory.db")
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(object : RoomDatabase.Callback() {
                     // Deleted rows are overwritten with zeros, so "delete" really deletes.
                     override fun onOpen(db: SupportSQLiteDatabase) {
@@ -154,6 +178,31 @@ class MemoryRepo private constructor(app: Context) {
             "mein", "the", "is", "to", "of", "and", "my", "you", "me",
         )
 
+        private val PROJECT_TAG = Regex("^#([\\p{L}\\p{N}_-]{2,24})\\s+")
+        private val NEG = setOf("नहीं", "नही", "not", "no", "never", "मत", "dont", "don")
+
+        /**
+         * Cautious clash check (a heuristic, on purpose narrow): the same statement with a "not" flipped, or the same
+         * statement with a different number. Anything else is just stored as a new fact.
+         */
+        fun contradicts(a: String, b: String): Boolean {
+            val ta = tokens(a)
+            val tb = tokens(b)
+            val negA = ta.any { it in NEG }
+            val negB = tb.any { it in NEG }
+            val ca = ta.filter { t -> t !in NEG && !t.any { ch -> ch.isDigit() } }.toSet()
+            val cb = tb.filter { t -> t !in NEG && !t.any { ch -> ch.isDigit() } }.toSet()
+            val shared = ca.intersect(cb).size
+            val union = ca.union(cb).size
+            if (shared == 0 || union == 0) return false
+            val jac = shared.toDouble() / union
+            if (negA != negB) return shared >= 2 && jac >= 0.5
+            // numbers come from the raw words: tokens() drops one-character words, which would hide a lone "5" vs "7"
+            val da = TOKEN.findAll(a.lowercase()).map { it.value }.filter { t -> t.any { ch -> ch.isDigit() } }.toSet()
+            val db = TOKEN.findAll(b.lowercase()).map { it.value }.filter { t -> t.any { ch -> ch.isDigit() } }.toSet()
+            return da.isNotEmpty() && db.isNotEmpty() && da != db && jac >= 0.6
+        }
+
         fun isSensitive(t: String) = SENSITIVE.containsMatchIn(t)
         fun tokens(s: String): Set<String> =
             TOKEN.findAll(s.lowercase()).map { it.value }.filter { it.length >= 2 && it !in STOP }.toSet()
@@ -170,22 +219,51 @@ class MemoryRepo private constructor(app: Context) {
     /** Returns false (and stores nothing) for sensitive or too-short text. */
     suspend fun addFact(
         text: String, importance: Int = 3, source: String = "told", character: String = "", kind: String = "fact",
+        origin: String? = null, confidence: Int? = null,
     ): Boolean = withContext(Dispatchers.IO) {
-        val t = text.trim().take(200)
+        var t = text.trim().take(200)
+        var project = ""
+        PROJECT_TAG.find(t)?.let { m ->
+            project = m.groupValues[1].lowercase()
+            t = t.substring(m.range.last + 1).trim()
+        }
         val n = norm(t)
         if (t.length < 2 || n.isEmpty() || isSensitive(t)) return@withContext false
         val imp = importance.coerceIn(1, 5)
         val now = System.currentTimeMillis()
-        val same = dao.facts().firstOrNull {
+        // What the user said or typed is "stated"; what the model summarised can be marked "inferred" by the caller.
+        val org = origin ?: if (source == "auto") "inferred" else "stated"
+        val conf = (confidence ?: if (org == "stated") 100 else 60).coerceIn(0, 100)
+        val all = dao.facts()
+        val same = all.firstOrNull {
             val e = norm(it.text)
             e.isNotEmpty() && (e == n || e.contains(n) || n.contains(e))
         }
         if (same != null) {
-            dao.updateFact(same.copy(importance = maxOf(same.importance, imp), updatedAt = now))
-        } else {
-            dao.insertFact(Fact(text = t, kind = kind, importance = imp, source = source, character = character, createdAt = now, updatedAt = now))
+            // A repeat never downgrades: a stated fact stays stated; the user repeating a guess makes it stated.
+            val promote = org == "stated" && same.origin != "stated"
+            dao.updateFact(same.copy(
+                importance = maxOf(same.importance, imp), updatedAt = now,
+                origin = if (promote) "stated" else same.origin,
+                confidence = if (promote) conf else maxOf(same.confidence, conf),
+                project = same.project.ifEmpty { project },
+            ))
+            return@withContext true
         }
+        val clash = all.firstOrNull { it.conflictWith == 0L && it.kind == kind && contradicts(it.text, t) }
+        val fresh = Fact(text = t, kind = kind, importance = imp, source = source, character = character, createdAt = now, updatedAt = now,
+            origin = org, confidence = conf, project = project, conflictWith = clash?.id ?: 0L)
+        val id = dao.insertFact(fresh)
+        // Never silently pick a winner: both are flagged and the phone asks (Memory > तथ्य).
+        if (clash != null) dao.updateFact(clash.copy(conflictWith = id))
         true
+    }
+
+    /** The user chose which of two clashing facts is right: the other one is deleted, the chosen one becomes confirmed. */
+    suspend fun resolveConflict(keep: Fact) = withContext(Dispatchers.IO) {
+        val other = dao.facts().firstOrNull { it.id == keep.conflictWith }
+        if (other != null) dao.deleteFact(other)
+        dao.updateFact(keep.copy(conflictWith = 0L, origin = "stated", confidence = 100, updatedAt = System.currentTimeMillis()))
     }
 
     suspend fun addEpisode(character: String, user: String, reply: String, tools: String = "") = withContext(Dispatchers.IO) {
@@ -222,14 +300,22 @@ class MemoryRepo private constructor(app: Context) {
             return Embeddings.dot(qv ?: return 0.0, v).toDouble()
         }
         dao.summary("profile", "profile")?.let { out.add("प्रोफ़ाइल: " + it.text.take(700)) }
-        val facts = dao.facts()
+        val facts = dao.facts().filter { it.conflictWith == 0L }  // unresolved clashes are not fed to the AI as facts
         val matched = facts.map { f ->
             val ageDays = (nowMs - f.updatedAt) / 86_400_000.0
             val s = sim("fact:${f.id}")
-            f to (overlap(f.text) * 3.0 + f.importance * 0.8 + 2.0 * Math.exp(-ageDays / 30.0) + (if (s >= 0.55) s * 8.0 else 0.0))
+            f to (overlap(f.text) * 3.0 + f.importance * 0.8 + 2.0 * Math.exp(-ageDays / 30.0) + (if (s >= 0.55) s * 8.0 else 0.0) +
+                (if (f.origin == "stated") 1.0 else 0.0) + (f.confidence - 70) / 100.0)
         }.filter { overlap(it.first.text) > 0 || sim("fact:${it.first.id}") >= 0.6 }.sortedByDescending { it.second }.take(5).map { it.first }
         val important = facts.filter { it.importance >= 4 && it !in matched }.take(3)
-        (matched + important).forEach { out.add((if (it.kind == "habit") "आदत: " else "तथ्य: ") + it.text) }
+        (matched + important).forEach {
+            val label = when {
+                it.kind == "habit" -> "आदत (देखी हुई, पक्की नहीं): "
+                it.origin != "stated" || it.confidence < 60 -> "अंदाज़ा (पक्का नहीं; तथ्य की तरह मत बोलो): "
+                else -> "तथ्य: "
+            }
+            out.add(label + it.text)
+        }
         dao.summaries("daily").take(2).forEach { out.add("सार (${it.period}): " + it.text.take(300)) }
         dao.notes().filter { it.character == character }.take(3).forEach { out.add("तुम्हारी अपनी टिप्पणी: " + it.text) }
         // earlier research (shared by the whole family); stale time-sensitive ones are skipped until re-checked
@@ -277,11 +363,12 @@ class MemoryRepo private constructor(app: Context) {
                 r.optJSONArray("facts")?.let { a ->
                     for (i in 0 until a.length()) {
                         val o = a.optJSONObject(i) ?: continue
-                        addFact(o.optString("text"), o.optInt("importance", 3), "auto")
+                        addFact(o.optString("text"), o.optInt("importance", 3), "auto",
+                            origin = if (o.optBoolean("explicit", true)) "stated" else "inferred", confidence = o.optInt("confidence", 70))
                     }
                 }
                 r.optJSONArray("habits")?.let { a ->
-                    for (i in 0 until a.length()) addFact(a.optString(i), 3, "auto", kind = "habit")
+                    for (i in 0 until a.length()) addFact(a.optString(i), 3, "auto", kind = "habit", origin = "inferred", confidence = 60)
                 }
                 r.optJSONArray("notes")?.let { a ->
                     for (i in 0 until a.length()) {
@@ -343,7 +430,8 @@ class MemoryRepo private constructor(app: Context) {
         val facts = JSONArray()
         dao.facts().forEach {
             facts.put(JSONObject().put("text", it.text).put("kind", it.kind).put("importance", it.importance)
-                .put("source", it.source).put("character", it.character).put("createdAt", it.createdAt).put("updatedAt", it.updatedAt))
+                .put("source", it.source).put("character", it.character).put("createdAt", it.createdAt).put("updatedAt", it.updatedAt)
+                .put("origin", it.origin).put("confidence", it.confidence).put("project", it.project))
         }
         val eps = JSONArray()
         dao.allEpisodes().forEach {
@@ -356,7 +444,7 @@ class MemoryRepo private constructor(app: Context) {
         }
         val notes = JSONArray()
         dao.notes().forEach { notes.put(JSONObject().put("character", it.character).put("text", it.text).put("ts", it.ts)) }
-        return JSONObject().put("app", "stark-family-memory").put("version", 1)
+        return JSONObject().put("app", "stark-family-memory").put("version", 2)
             .put("facts", facts).put("episodes", eps).put("summaries", sums).put("notes", notes)
     }
 
@@ -395,7 +483,8 @@ class MemoryRepo private constructor(app: Context) {
                 if (isSensitive(o.getString("text"))) continue
                 dao.insertFact(Fact(text = o.getString("text"), kind = o.optString("kind", "fact"), importance = o.optInt("importance", 3),
                     source = o.optString("source", "told"), character = o.optString("character"),
-                    createdAt = o.optLong("createdAt"), updatedAt = o.optLong("updatedAt")))
+                    createdAt = o.optLong("createdAt"), updatedAt = o.optLong("updatedAt"),
+                    origin = o.optString("origin", "stated"), confidence = o.optInt("confidence", 100), project = o.optString("project", "")))
                 n++
             }
         }

@@ -28,7 +28,9 @@
 | 13 | Family Room (live scenes) | 🟡 m13a बना: 🛋 कमरा (चैट / आवाज़ / दोनों / सिर्फ़ सार), 6 तरह की बातचीत, बीच में बोलना-लिखना, सेटिंग, सुबह/रात की सूचना, काम के बाद की समीक्षा। फ़ोन पर परखना बाक़ी |
 | 14 | Stark Tower थीम सिस्टम | 🟡 m14a बना: हर किरदार का JSON थीम-पैक (रंग, फ़ॉन्ट, आकार, गति, लोडर, कंपन, धुन), पूरा ऐप किरदार के साथ बदलता है, Tower होम (हर किरदार का कमरा + होलो-टेबल), 🎨 सेटिंग (कम हलचल, कंट्रास्ट, लिखावट का आकार, चमक, आवाज़ें, JSON संपादन)। फ़ोन पर परखना बाक़ी |
 | 15 | Holograms + Realistic 3D, auto-quality | ⏳ |
-| 16 | परिवार की गतिशीलता (Ultron-Vision तनाव, moods), polish, battery | ⏳ |
+| 16 | परिवार की गतिशीलता (Ultron-Vision तनाव, moods), polish, battery | 🟡 बना (v1.7.0); फ़ोन पर परखना बाक़ी |
+| 17 | Blueprint M17: Memory 2.0 (provenance, conflicts), tool policy + audit, orchestrator, version contract | 🟡 m17a: relay tested (292 tests); Android compile + फ़ोन परीक्षा बाक़ी — देखिए CHANGELOG.md |
+| 18–20 | Blueprint: Command Center, Automation, Hybrid AI/Security | ⏳ docs/ में Blueprint PDF के क्रम में |
 
 ## M5 में क्या है / क्या नहीं (ईमानदारी से)
 - है: Accessibility से स्क्रीन पढ़ना (node tree), टैप/लंबा दबाना/स्क्रॉल/स्वाइप/टाइप/Enter/Back/Home/Recents/ऐप खोलना, हर क़दम के बाद जाँच (verify), एक बार दूसरा तरीक़ा, फिर आपसे पूछना, लूप की पहचान, 30 क़दम और 5 मिनट की सीमा, ⏹ STOP, स्क्रीन छूने पर ठहरना, छूने वाली चीज़ की रंगीन रूपरेखा, 📋 गतिविधि लॉग (हर क़दम), संवेदनशील ऐप पर रोक, पासवर्ड-फ़ील्ड/OTP/कार्ड की छँटाई, "कुछ बदलने से पहले पूछना", Ultron सिर्फ़ Observer, notification में "⏹ काम रोको"।

@@ -145,18 +145,25 @@ fun MemoryScreen(ch: Character, onClose: () -> Unit) {
                             }) { Text("＋", color = ch.accent, fontSize = 24.sp) }
                         }
                     }
-                    val shown = facts.filter { query.isBlank() || it.text.contains(query, ignoreCase = true) }
+                    val shown = facts.filter { query.isBlank() || it.text.contains(query, ignoreCase = true) || it.project.contains(query.trim().trimStart('#'), ignoreCase = true) }
+                        .sortedByDescending { it.conflictWith != 0L }
                     if (shown.isEmpty()) item { Text("अभी कोई तथ्य नहीं। बातचीत में 'याद रखो…' कहिए, या ＋ दबाइए।", color = DIM) }
                     items(shown) { f ->
                         MemCard {
                             Text(f.text, color = FG, fontSize = 15.sp)
                             val src = when (f.source) { "told" -> "आपने बताया"; "auto" -> "अपने-आप"; else -> "हाथ से" }
-                            Text("${if (f.kind == "habit") "आदत" else "तथ्य"} · ${"★".repeat(f.importance)} · $src · ${fmt(f.updatedAt, "dd MMM")}", color = DIM, fontSize = 12.sp)
+                            val prov = (if (f.origin == "inferred") " · अंदाज़ा ${f.confidence}%" else "") + (if (f.project.isNotEmpty()) " · #${f.project}" else "")
+                            Text("${if (f.kind == "habit") "आदत" else "तथ्य"} · ${"★".repeat(f.importance)} · $src$prov · ${fmt(f.updatedAt, "dd MMM")}", color = DIM, fontSize = 12.sp)
+                            if (f.conflictWith != 0L) {
+                                val other = facts.firstOrNull { it.id == f.conflictWith }
+                                Text("⚠ टकराव: " + (other?.text ?: "(दूसरी बात नहीं मिली)") + " — कौन-सी सही है?", color = RED, fontSize = 13.sp)
+                                TextButton(onClick = { scope.launch { repo.resolveConflict(f); tick++ } }) { Text("✅ यह वाली सही है", color = ch.accent) }
+                            }
                             Row {
                                 TextButton(onClick = {
                                     edit = EditTarget("बदलिए", f.text, f.importance) { t, imp ->
                                         scope.launch {
-                                            if (t.length >= 2 && !MemoryRepo.isSensitive(t)) repo.dao.updateFact(f.copy(text = t, importance = imp, updatedAt = System.currentTimeMillis()))
+                                            if (t.length >= 2 && !MemoryRepo.isSensitive(t)) repo.dao.updateFact(f.copy(text = t, importance = imp, updatedAt = System.currentTimeMillis(), origin = "stated", confidence = 100))
                                             else status = "यह बात सहेजी नहीं जा सकती।"
                                             tick++
                                         }

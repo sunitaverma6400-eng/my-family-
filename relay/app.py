@@ -25,6 +25,9 @@ import room as roommod
 import research as researchmod
 import rules as rulesmod
 import memorykit
+import contract
+import orchestrator as orch
+import toolpolicy
 import tools as toolmod
 from router import PROVIDERS, AllBusy, Router, load_config
 from test_page import PAGE
@@ -33,7 +36,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("relay")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "m13a"  # shown at /health: confirms which relay code is actually running
+VERSION = contract.RELAY_VERSION  # shown at /health and /version: confirms which relay code is actually running
 
 
 def create_app(router=None, personas=None, token=None):
@@ -42,6 +45,10 @@ def create_app(router=None, personas=None, token=None):
     personas = personas or load_personas()
     router = router or Router(load_config(), state_path=os.environ.get("STATE_PATH", os.path.join(BASE, "state.json")))
     app_token = token if token is not None else os.environ.get("APP_TOKEN", "")
+
+    limiter = toolpolicy.RateLimiter()
+    audit = toolpolicy.AuditLog()
+    runs = orch.Runs()
 
     def guard():
         if not app_token:
@@ -53,7 +60,82 @@ def create_app(router=None, personas=None, token=None):
 
     @app.get("/health")
     def health():
-        return jsonify(ok=True, version=VERSION, time=int(time.time()), characters=list(personas))
+        _name, code, api = contract.app_info(request.headers)
+        extra = {"app_compat": contract.compat(code, api)} if (code is not None or api is not None) else {}
+        return jsonify(ok=True, version=VERSION, api_version=contract.API_VERSION, time=int(time.time()),
+                       characters=list(personas), **extra)
+
+    @app.get("/version")
+    def version():
+        """Open page: which relay is running, which app builds it accepts, and (if the app says who it is) the verdict."""
+        name, code, api = contract.app_info(request.headers)
+        return jsonify(ok=True, **contract.describe(), app={"version": name, "code": code, "api": api},
+                       compat=contract.compat(code, api))
+
+    @app.get("/tools/registry")
+    def tools_registry():
+        """Every tool with its permission level, approval rule, timeout and rate limit."""
+        if (r := guard()) is not None:
+            return r
+        return jsonify(tools=toolpolicy.registry(toolmod.REG), permissions=toolmod.REG["permissions"])
+
+    @app.get("/audit")
+    def audit_log():
+        """Last tool decisions (what was proposed / dropped and why). No argument content is ever kept."""
+        if (r := guard()) is not None:
+            return r
+        return jsonify(rows=audit.recent(int(request.args.get("n", 100) or 100)))
+
+    @app.post("/orchestrate/plan")
+    def orchestrate_plan():
+        """Preview only: JARVIS splits a goal into bounded steps. Nothing runs."""
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        if not str(data.get("goal") or "").strip():
+            return jsonify(error="bad_request"), 400
+        out = orch.plan(router, personas, data["goal"], data.get("memory") if isinstance(data.get("memory"), list) else [])
+        return jsonify(**out)
+
+    @app.post("/orchestrate/run")
+    def orchestrate_run():
+        """Plan + bounded execution (<=5 steps, <=8 model calls, <=50 s). Consequential steps come back as needs_approval."""
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        if not str(data.get("goal") or "").strip():
+            return jsonify(error="bad_request"), 400
+        out = orch.run(router, personas, data, runs)
+        audit.add("orchestrate", "jarvis", out["state"], f"steps={len(out['steps'])} calls={out['llm_calls']}")
+        log.info("orchestrate run=%s state=%s steps=%d calls=%d ms=%d", out["run_id"], out["state"], len(out["steps"]),
+                 out["llm_calls"], out["ms"])
+        return jsonify(**out)
+
+    @app.post("/orchestrate/cancel")
+    def orchestrate_cancel():
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        ok = runs.cancel(str(data.get("run_id") or "")[:40])
+        audit.add("orchestrate", "user", "cancel" if ok else "cancel_unknown")
+        return jsonify(ok=ok)
+
+    @app.post("/orchestrate/stop_all")
+    def orchestrate_stop_all():
+        """Emergency Stop: cancels every running plan and refuses new ones until /orchestrate/resume."""
+        if (r := guard()) is not None:
+            return r
+        n = runs.stop_all()
+        audit.add("orchestrate", "user", "stop_all", f"cancelled={n}")
+        return jsonify(ok=True, cancelled=n, stopped=True)
+
+    @app.post("/orchestrate/resume")
+    def orchestrate_resume():
+        if (r := guard()) is not None:
+            return r
+        runs.resume()
+        audit.add("orchestrate", "user", "resume")
+        return jsonify(ok=True, stopped=False)
 
     @app.get("/test")
     def test_page():
@@ -304,7 +386,8 @@ def create_app(router=None, personas=None, token=None):
     def brain_status():
         if (r := guard()) is not None:
             return r
-        return jsonify(router.status(list(personas)))
+        _name, code, api = contract.app_info(request.headers)
+        return jsonify({**router.status(list(personas)), "relay": contract.describe(), "app_compat": contract.compat(code, api)})
 
     @app.post("/chat")
     def chat():
@@ -355,6 +438,11 @@ def create_app(router=None, personas=None, token=None):
             except AllBusy:
                 pass
         calls, notes = toolmod.validate_calls(raw_calls, allowed)
+        for n in notes:
+            if n.startswith("dropped:"):
+                audit.add(n.split(":")[1], cid, "dropped", n.split(":", 2)[-1])
+        calls, pol_notes = toolpolicy.apply(calls, cid, toolmod.REG, limiter, audit)
+        notes = notes + pol_notes
         if notes:
             log.warning("tool calls dropped char=%s notes=%s", cid, notes)
         text = strip_emoji(text) or text
