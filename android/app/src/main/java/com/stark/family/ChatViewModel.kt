@@ -55,6 +55,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var showHouse by mutableStateOf(prefs.towerHome && prefs.relayUrl.isNotBlank() && prefs.token.isNotBlank())
     var showTheme by mutableStateOf(false)
     var showRoom by mutableStateOf(false)
+    /** M18: the Command Center dashboard. */
+    var showCommand by mutableStateOf(false)
 
     /** A scene asked for by a notification ("सुबह की बातचीत तैयार है"): started when the room opens. */
     var pendingRoomScene by mutableStateOf<String?>(null)

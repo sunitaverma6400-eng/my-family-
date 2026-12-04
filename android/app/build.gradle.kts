@@ -13,8 +13,8 @@ android {
         applicationId = "com.stark.family"
         minSdk = 26
         targetSdk = 34
-        versionCode = 20
-        versionName = "1.8.0"
+        versionCode = 21
+        versionName = "1.9.0"
     }
 
     // Fixed debug key (committed on purpose) so every CI build can be installed over the previous one.

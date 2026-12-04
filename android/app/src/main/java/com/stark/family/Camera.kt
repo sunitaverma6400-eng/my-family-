@@ -10,6 +10,9 @@ import android.os.Bundle
 import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -22,6 +25,25 @@ import java.io.File
  */
 object CameraBridge {
     @Volatile private var pending: CompletableDeferred<File?>? = null
+
+    /** What the camera flow is doing right now, for the always-visible indicator: "" (nothing) | "camera" | "sending". */
+    var stage by mutableStateOf("")
+    @Volatile private var stopFlag = false
+
+    fun begin(s: String) {
+        if (s == "camera") stopFlag = false
+        stage = s
+    }
+
+    fun end() { stage = "" }
+
+    fun stopped(): Boolean = stopFlag
+
+    /** The user pressed Stop: stop waiting for the camera; the picture (if any) is dropped and never sent. */
+    fun cancel() {
+        stopFlag = true
+        pending?.complete(null)
+    }
 
     /** Opens the camera, waits (up to 2 minutes) for the shot. null = cancelled, failed or timed out. */
     suspend fun capture(ctx: Context, timeoutMs: Long = 120_000L): File? {

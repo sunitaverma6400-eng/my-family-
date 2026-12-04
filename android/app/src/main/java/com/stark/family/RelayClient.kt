@@ -334,6 +334,44 @@ class RelayClient {
         return if (j.optBoolean("degraded", false)) null else j
     }
 
+    /** Dashboard heartbeat: the relay's open /version page, one quick try. Returns (answer or null, round-trip ms). */
+    suspend fun ping(base: String): Pair<JSONObject?, Long> {
+        val t0 = System.currentTimeMillis()
+        // an older relay (before m17a) has no /version: /health still tells us it is alive
+        for (path in listOf("/version", "/health")) {
+            val req = try {
+                Request.Builder().url(base.trim().trimEnd('/') + path).get().build()
+            } catch (e: IllegalArgumentException) {
+                return Pair(null, 0L)
+            }
+            val j: JSONObject? = withContext(Dispatchers.IO) {
+                try {
+                    quick.newCall(req).execute().use { resp ->
+                        if (resp.code == 200) JSONObject(resp.body?.string() ?: "") else null
+                    }
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            if (j != null) return Pair(j, System.currentTimeMillis() - t0)
+        }
+        return Pair(null, 0L)
+    }
+
+    /** Orchestrator (M17 relay): plan + bounded run. One attempt, no retries (a retry would run the plan twice). null = failed. */
+    suspend fun orchestrateRun(base: String, token: String, goal: String, runId: String, memory: List<String>): JSONObject? =
+        postOnce(base, "/orchestrate/run", token,
+            JSONObject().put("goal", goal).put("run_id", runId).put("memory", JSONArray(memory)), 70)
+
+    suspend fun orchestrateCancel(base: String, token: String, runId: String): JSONObject? =
+        postOnce(base, "/orchestrate/cancel", token, JSONObject().put("run_id", runId), 8)
+
+    suspend fun orchestrateStopAll(base: String, token: String): JSONObject? =
+        postOnce(base, "/orchestrate/stop_all", token, JSONObject(), 8)
+
+    suspend fun orchestrateResume(base: String, token: String): JSONObject? =
+        postOnce(base, "/orchestrate/resume", token, JSONObject(), 8)
+
     suspend fun brainStatus(base: String, token: String, onWaking: (Boolean) -> Unit): JSONObject =
         request(base, "/brain_status", token, null, onWaking)
 

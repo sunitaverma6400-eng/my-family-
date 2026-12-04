@@ -256,20 +256,37 @@ object MoreTools {
         "camera_look" -> {
             val mode = c.args.optString("mode", "ask")
             val q = c.args.optString("question", "")
-            act(Risk.HIGH, "कैमरे से एक तस्वीर लेना ($mode)।\nतस्वीर सिर्फ़ आपके relay और LLM को जाएगी और पढ़ने के बाद मिटा दी जाएगी।") {
+            act(
+                Risk.HIGH,
+                "कैमरे से एक तस्वीर लेना ($mode)।\n" +
+                    "तस्वीर फ़ोन पर नहीं पढ़ी जाती: वह आपके relay (Render) से होकर क्लाउड के vision मॉडल (Gemini/OpenRouter) को जाती है। " +
+                    "पढ़ने के बाद फ़ोन से मिटा दी जाती है और कहीं सहेजी नहीं जाती।\n" +
+                    "कैमरा सिर्फ़ इसी एक तस्वीर के लिए खुलेगा। रोकना हो तो Command Center में ⏹ दबाइए।",
+            ) {
                 val p = Prefs(ctx)
-                val file = CameraBridge.capture(ctx) ?: return@act ToolResult(false, "तस्वीर नहीं ली गई (कैमरा बंद हुआ या समय पूरा हुआ)।")
+                CameraBridge.begin("camera")
                 try {
-                    val b64 = CameraBridge.encode(file) ?: return@act ToolResult(false, "तस्वीर पढ़ने लायक़ नहीं बन पाई।")
-                    val j = RelayClient().visionDescribe(p.relayUrl, p.token, character, mode, q, b64)
-                    if (j.optBoolean("degraded", false)) {
-                        ToolResult(false, "अभी तस्वीर पढ़ने वाला मॉडल व्यस्त है। थोड़ी देर बाद फिर कोशिश कीजिए।")
-                    } else {
-                        val text = j.optString("text")
-                        ToolResult(true, j.optString("answer") + if (text.isNotBlank()) "\n\nतस्वीर में लिखा:\n$text" else "")
+                    val file = CameraBridge.capture(ctx) ?: return@act ToolResult(false, "तस्वीर नहीं ली गई (कैमरा बंद हुआ, आपने रोका, या समय पूरा हुआ)।")
+                    try {
+                        if (CameraBridge.stopped()) return@act ToolResult(false, "आपके कहने पर रोक दिया; तस्वीर मिटा दी गई, कुछ भेजा नहीं गया।")
+                        CameraBridge.begin("sending")
+                        val b64 = CameraBridge.encode(file) ?: return@act ToolResult(false, "तस्वीर पढ़ने लायक़ नहीं बन पाई।")
+                        if (CameraBridge.stopped()) return@act ToolResult(false, "आपके कहने पर रोक दिया; तस्वीर मिटा दी गई, कुछ भेजा नहीं गया।")
+                        val j = RelayClient().visionDescribe(p.relayUrl, p.token, character, mode, q, b64)
+                        if (j.optBoolean("degraded", false)) {
+                            ToolResult(false, "अभी तस्वीर पढ़ने वाला मॉडल व्यस्त है। थोड़ी देर बाद फिर कोशिश कीजिए।")
+                        } else {
+                            val text = j.optString("text")
+                            val pct = (j.optDouble("confidence", 0.5) * 100).toInt()
+                            val sure = if (pct < 60) "\n\n⚠ भरोसा कम ($pct%): यह अंदाज़ा हो सकता है, पक्का मत मानिए।" else "\n\n(भरोसा $pct%)"
+                            val who = j.optString("provider").ifBlank { "?" } + "/" + j.optString("model").ifBlank { "?" }
+                            ToolResult(true, j.optString("answer") + (if (text.isNotBlank()) "\n\nतस्वीर में लिखा:\n$text" else "") + sure + "\nपढ़ने वाला: $who")
+                        }
+                    } finally {
+                        file.delete()
                     }
                 } finally {
-                    file.delete()
+                    CameraBridge.end()
                 }
             }
         }

@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
                 else if (vm.showActivity) ActivityScreen(vm.character) { vm.showActivity = false }
                 else if (vm.showSkills) SkillsScreen(vm.character) { vm.showSkills = false }
                 else if (vm.showRules) RulesScreen(vm.character) { vm.showRules = false }
+                else if (vm.showCommand) CommandCenterScreen(vm) { vm.showCommand = false }
                 else if (vm.showRoom) RoomScreen(vm) { vm.showRoom = false }
                 else if (vm.showTheme) ThemeSettingsScreen { vm.showTheme = false }
                 else if (vm.showHouse) TowerScreen(
@@ -245,6 +246,10 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
                 Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ch.accent2.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                     .clickable { vm.showRoom = true }.padding(horizontal = 14.dp, vertical = 8.dp),
             ) { Text("🛋 कमरा", color = ch.accent2) }
+            Box(
+                Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ch.accent2.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .clickable { vm.showCommand = true }.padding(horizontal = 14.dp, vertical = 8.dp),
+            ) { Text("🎛 कमांड", color = ch.accent2) }
         }
         Spacer(Modifier.height(8.dp))
 

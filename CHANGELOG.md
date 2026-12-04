@@ -1,5 +1,32 @@
 # Changelog
 
+## M18a — Visual Evolution (app 1.9.0 / code 21; relay unchanged at m17a)
+
+### Implemented, NOT compiled or run here (no Android SDK in this environment): needs the GitHub Actions build + a phone
+- **🎛 Command Center** (`CommandCenter.kt`, button "🎛 कमांड" on the chat header). Plain 2D Compose; the M15 holograms/3D keep their own low-power fallback and are not touched.
+  - Always-visible status strip: 🎤 listening, 📷 camera open / picture being sent, relay up (version + ms), kill switch.
+  - Centre ring with the character's state (ready / listening / looking / thinking / stopped); static when "गति कम" is on.
+  - Panels, each opens something real: agents (tap = talk to that one), 📚 याददाश्त (opens Memory; shows conflict count), 📋 गतिविधि (opens Activity), 🩺 सिस्टम (battery, network, relay time + version match; tap = full Brain Status), ⚙ running tasks, ✋ approvals waiting.
+  - Bottom bar, always reachable: 🎤 push-to-talk (fills the task box), ⏹ Stop (stops plans on the relay + stops waiting for the camera), ▶ resume, 🔇/🔊 mute this character, 🆕 clear this chat, ⛔ kill switch.
+- **Orchestrator on the phone** (`Orchestra.kt` + `RelayClient`): give Jarvis a big goal; the relay plans (≤5 steps, ≤8 calls, ≤50 s) and the screen shows every step, who did it and the combined answer. Steps that would send/delete/share/buy/call are never run: they show as ✋ and "✅ चैट में करवाओ" hands them to the normal chat, where the phone's own "करूँ?" dialog and kill switch still apply. Per-plan ⏹ and a global Emergency Stop (new plans refused until ▶).
+- **Camera consent and visibility** (`Camera.kt`, `MoreTools.kt`): the confirm dialog now says exactly where the picture goes (your relay → cloud vision model, not read on the phone) and that it is deleted afterwards; "camera open" / "sending" indicator; Stop drops the picture before anything is sent; the answer shows the model's confidence and a warning under 60%, plus which model read it.
+- Relay ping falls back to `/health` for relays older than m17a.
+
+### Not done in M18a (honest list)
+- No 3D avatar inside the dashboard (the ring is 2D on purpose; M15 3D stays in chat/room).
+- Stop cannot close the system camera app once it is open; it makes the app stop waiting and discard the picture.
+- The relay's `/orchestrate/plan` preview is not used by the phone yet (plans run directly).
+- Run history lives in memory only: closing the app clears the task list.
+- No automated Android tests; nothing here has been compiled.
+
+### Check on the phone
+1. Chat header → 🎛 कमांड: status strip, ring, panels appear; 🔄 refreshes relay/battery/network.
+2. Tap 📚 / 📋 / 🩺 panels and the agent chips: each opens its screen or switches character.
+3. Type a goal ("मौसम देखो और छाता ले जाने की सलाह दो") → ▶ चलाओ: steps fill in with names and a final answer.
+4. Goal with a send step ("Mummy को संदेश भेजो कि मैं देर से आऊँगा"): a ✋ line appears and nothing is sent; "✅ चैट में करवाओ" opens chat and the phone asks first.
+5. ⏹ during a plan, then ▶; ⛔ then check that ▶ चलाओ refuses.
+6. 📷 देखो: consent text names the relay and cloud model; the strip shows 📷; ⏹ before taking the picture → nothing is sent.
+
 ## M17a — Intelligence Evolution (app 1.8.0 / code 20, relay m17a, API v1)
 
 ### Implemented AND tested here (relay: 292 unit tests pass, 33 of them new)
