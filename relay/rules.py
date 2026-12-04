@@ -9,7 +9,8 @@ import re
 import tools as toolmod
 from memorykit import is_sensitive
 
-TRIGGERS = {"time", "enter_home", "exit_home", "app_open", "battery_below"}
+TRIGGERS = {"time", "enter_home", "exit_home", "app_open", "battery_below", "charging_start", "charging_stop", "network_change"}
+NETWORKS = ("wifi", "mobile", "none")
 RULE_TOOLS = ["set_alarm", "set_timer", "set_reminder", "open_app", "torch", "set_dnd", "set_volume",
               "wifi_panel", "battery_saver", "say", "remember_fact", "call_contact", "send_sms", "send_whatsapp",
               "media_control", "bluetooth_panel"]
@@ -55,6 +56,11 @@ def validate_trigger(t):
         return {"type": "app_open", "app": app}
     if typ == "battery_below":
         return {"type": "battery_below", "level": _int(t.get("level"), 5, 50)}
+    if typ == "network_change":
+        to = t.get("to")
+        if to not in NETWORKS:
+            raise ValueError("नेटवर्क wifi, mobile या none में से चाहिए")
+        return {"type": "network_change", "to": to}
     return {"type": typ}
 
 
@@ -159,6 +165,9 @@ def build_messages(data, persona_ids):
         '- {"type": "enter_home"}: "जब मैं घर आऊँ/पहुँचूँ"   - {"type": "exit_home"}: "जब घर से निकलूँ"\n'
         '- {"type": "app_open", "app": "YouTube"}: "जब YouTube खोलूँ"\n'
         '- {"type": "battery_below", "level": 15}: "बैटरी 15% से कम हो तो"\n'
+        '- {"type": "charging_start"}: "चार्जर लगाऊँ तो"   - {"type": "charging_stop"}: "चार्जर निकालूँ तो"\n'
+        '- {"type": "network_change", "to": "wifi|mobile|none"}: "Wi-Fi से जुड़ूँ तो" (wifi), "इंटरनेट चला जाए तो" (none). '
+        "ये तीनों हर ~15 मिनट की जाँच में पकड़े जाते हैं, इसलिए तुरंत नहीं: summary में यह देरी ईमानदारी से लिखो।\n"
         "conditions (वैकल्पिक): after/before (\"HH:MM\"), days, place (home|outside), charging (bool), battery_below/battery_above (अंक), "
         "headphones (bool), network (wifi|mobile|none), screen_on (bool).\n"
         "actions (1 से 4):\n"

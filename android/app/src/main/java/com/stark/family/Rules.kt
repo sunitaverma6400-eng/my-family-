@@ -129,7 +129,35 @@ object RuleModel {
         "exit_home" -> "जब आप घर से निकलें"
         "app_open" -> "जब ‘${t.optString("app")}’ खुले"
         "battery_below" -> "जब बैटरी ${t.optInt("level")}% से कम हो (चार्जिंग में न हो)"
+        "charging_start" -> "जब चार्जर लगे (जाँच हर ~15 मिनट में, तुरंत नहीं)"
+        "charging_stop" -> "जब चार्जर निकले (जाँच हर ~15 मिनट में, तुरंत नहीं)"
+        "network_change" -> "जब नेटवर्क ${when (t.optString("to")) { "wifi" -> "Wi-Fi"; "mobile" -> "मोबाइल डेटा"; else -> "बंद" }} हो (जाँच हर ~15 मिनट में, तुरंत नहीं)"
         else -> "?"
+    }
+
+    /** Plain-language risk of a rule, decided from its actions in code. */
+    fun riskLabel(r: Rule): String =
+        if (hasHigh(r)) "ऊँचा: कॉल/संदेश, हर बार आपकी हाँ के बाद, कभी अपने-आप नहीं" else "कम: छोटे, सुरक्षित काम"
+
+    /** What the rule needs from Android to work at all (so nothing about it is hidden). */
+    fun permissionsNeeded(r: Rule): List<String> {
+        val out = linkedSetOf<String>()
+        when (JSONObject(r.triggerJson).optString("type")) {
+            "enter_home", "exit_home" -> out.add("स्थान: हमेशा (घर पहचानने के लिए)")
+            "app_open" -> out.add("Accessibility (ऐप खुलना देखने के लिए)")
+            "time" -> out.add("अलार्म (समय कुछ मिनट आगे-पीछे हो सकता है)")
+            "battery_below", "charging_start", "charging_stop", "network_change" -> out.add("बैकग्राउंड जाँच (~15 मिनट)")
+        }
+        val arr = JSONArray(r.actionsJson)
+        for (i in 0 until arr.length()) {
+            when (arr.optJSONObject(i)?.optString("tool")) {
+                "set_dnd" -> out.add("DND बदलने की अनुमति")
+                "call_contact" -> out.add("संपर्क + कॉल (हर बार आपकी हाँ)")
+                "send_sms", "send_whatsapp" -> out.add("संपर्क + संदेश (हर बार आपकी हाँ)")
+                "set_alarm", "set_reminder", "set_timer" -> out.add("अलार्म / याद दिलाना")
+            }
+        }
+        return out.toList()
     }
 
     fun describeConditions(c: JSONObject): String {

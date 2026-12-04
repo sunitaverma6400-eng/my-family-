@@ -29,7 +29,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -85,6 +87,9 @@ object RuleEngine {
         "exit_home" -> ev.type == "exit_home"
         "app_open" -> ev.type == "app_open" && ev.data.contains(t.optString("app").lowercase())
         "battery_below" -> ev.type == "battery" && (ev.data.toIntOrNull() ?: 100) < t.optInt("level") && sit.charging != true
+        "charging_start" -> ev.type == "charging_start"
+        "charging_stop" -> ev.type == "charging_stop"
+        "network_change" -> ev.type == "network_change" && ev.data == t.optString("to")
         else -> false
     }
 
@@ -127,6 +132,11 @@ object RuleEngine {
         for (r in rules) {
             val t = JSONObject(r.triggerJson)
             if (!matches(t, ev, sit)) continue
+            val pausedUntil = Prefs(ctx).rulePausedUntil(r.id)
+            if (pausedUntil > now) {
+                repo.log(r.id, ev.type, "skipped", "पॉज़ पर है (${SimpleDateFormat("dd MMM HH:mm", Locale.US).format(Date(pausedUntil))} तक)")
+                continue
+            }
             if (now - r.lastFired < COOLDOWN_MS) {
                 repo.log(r.id, ev.type, "skipped", "अभी-अभी चला था (5 मिनट का विराम)")
                 continue
@@ -148,6 +158,24 @@ object RuleEngine {
                 }
                 else -> ask(ctx, cur, reason, ev.type)
             }
+        }
+    }
+
+    /** "🧪 परखो": says what would happen if the trigger came now. Runs NOTHING and logs nothing. */
+    fun preview(ctx: Context, r: Rule): String {
+        val sit = ContextEngine.snapshot(ctx)
+        val (ok, why) = conditions(JSONObject(r.conditionsJson), sit)
+        val lvl = RuleModel.effectiveLevel(r, Autonomy.allowedLevels(ctx, r.speaker))
+        val paused = Prefs(ctx).rulePausedUntil(r.id) > System.currentTimeMillis()
+        return buildString {
+            append(if (ok) "अभी शर्तें पूरी हैं" else "अभी शर्त पूरी नहीं: $why")
+            append(" — trigger आने पर ")
+            append(when (lvl) { 1 -> "सिर्फ़ सुझाव आएगा"; 2 -> "अपने-आप होगा"; else -> "हर बार पूछा जाएगा" })
+            append(".")
+            if (!r.enabled) append(" (नियम बंद है: कुछ नहीं होगा)")
+            if (paused) append(" (अभी पॉज़ पर: कुछ नहीं होगा)")
+            if (KillSwitch.on(ctx)) append(" (⛔ kill switch चालू: कुछ नहीं होगा)")
+            append(" कुछ चलाया नहीं गया।")
         }
     }
 
@@ -448,6 +476,8 @@ class ContextWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         val app = applicationContext
         if (KillSwitch.on(app)) return Result.success()
         try {
+            val prefs = Prefs(app)
+            prefs.workerLastRun = System.currentTimeMillis()
             PowerGuard.count("worker")
             PowerGuard.recheck()
             PowerGuard.logSample(app)
@@ -455,6 +485,18 @@ class ContextWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             val sit = ContextEngine.snapshot(app)
             val b = sit.battery
             if (b != null && sit.charging != true) RuleEngine.handle(app, RuleEvent("battery", b.toString()))
+            // M19: a change since the last check (at most every ~15 min: the rule text says so honestly)
+            sit.charging?.let { isCharging ->
+                val cur = if (isCharging) 1 else 0
+                val prev = prefs.lastCharging
+                prefs.lastCharging = cur
+                if (prev != -1 && prev != cur) RuleEngine.handle(app, RuleEvent(if (isCharging) "charging_start" else "charging_stop"))
+            }
+            sit.network?.let { n ->
+                val prev = prefs.lastNetwork
+                prefs.lastNetwork = n
+                if (prev.isNotEmpty() && prev != n) RuleEngine.handle(app, RuleEvent("network_change", n))
+            }
             RuleScheduler.reschedule(app)
             Geo.ensure(app)
             ActivityTracker.start(app)

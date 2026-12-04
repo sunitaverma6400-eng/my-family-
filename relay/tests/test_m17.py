@@ -272,5 +272,54 @@ class MemoryProvenance(unittest.TestCase):
         self.assertEqual(self.parse([{"text": "मेरा OTP 123456 है", "explicit": True, "confidence": 99}]), [])
 
 
+class RunIdempotency(unittest.TestCase):
+    def test_same_run_id_after_finish_replays_saved_answer_without_new_model_calls(self):
+        runs = orch.Runs()
+        fr = FakeRouter([plan_json(("friday", "काम")), "जवाब", "अंतिम"])
+        first = orch.run(fr, P, {"goal": "g", "run_id": "same"}, runs)
+        calls_before = len(fr.calls)
+        again = orch.run(fr, P, {"goal": "g", "run_id": "same"}, runs)
+        self.assertEqual(len(fr.calls), calls_before)
+        self.assertTrue(again["replayed"])
+        self.assertEqual(again["answer"], first["answer"])
+
+    def test_same_run_id_while_running_is_not_started_twice(self):
+        runs = orch.Runs()
+        self.assertTrue(runs.start("r"))
+        self.assertFalse(runs.start("r"))
+        self.assertEqual(runs.refusal("r")["state"], "running")
+
+    def test_stop_notice_still_wins_for_new_ids(self):
+        runs = orch.Runs()
+        runs.stop_all()
+        out = orch.run(FakeRouter([]), P, {"goal": "g", "run_id": "new"}, runs)
+        self.assertEqual(out["state"], "stopped")
+
+
+class NewTriggers(unittest.TestCase):
+    def test_charging_triggers_validate(self):
+        import rules
+        self.assertEqual(rules.validate_trigger({"type": "charging_start", "junk": 1}), {"type": "charging_start"})
+        self.assertEqual(rules.validate_trigger({"type": "charging_stop"}), {"type": "charging_stop"})
+
+    def test_network_change_needs_a_known_network(self):
+        import rules
+        self.assertEqual(rules.validate_trigger({"type": "network_change", "to": "wifi"}), {"type": "network_change", "to": "wifi"})
+        for bad in ({"type": "network_change"}, {"type": "network_change", "to": "5g"}, {"type": "network_change", "to": 3}):
+            with self.assertRaises(ValueError):
+                rules.validate_trigger(bad)
+
+    def test_full_rule_with_new_trigger_and_prompt_mentions_delay(self):
+        import rules
+        obj = {"name": "चार्जर पर DND बंद", "trigger": {"type": "charging_start"}, "conditions": {},
+               "actions": [{"tool": "set_dnd", "args": {"on": False}}], "summary": "x"}
+        out = rules.validate_rule(obj, set(P))
+        self.assertEqual(out["trigger"]["type"], "charging_start")
+        self.assertEqual(out["max_level"], 2)
+        prompt = rules.build_messages({"text": "चार्जर लगाऊँ तो"}, set(P))[0]["content"]
+        self.assertIn("charging_start", prompt)
+        self.assertIn("15 मिनट", prompt)
+
+
 if __name__ == "__main__":
     unittest.main()

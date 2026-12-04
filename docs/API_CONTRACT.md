@@ -1,4 +1,4 @@
-# Stark Family — app ↔ relay contract (API v1, relay m17a)
+# Stark Family — app ↔ relay contract (API v1, relay m19a)
 
 ## Headers the app sends on every request (RelayClient interceptor)
 | Header | Example | Meaning |
@@ -38,3 +38,7 @@ Run states: `done` · `degraded` · `cancelled` · `stopped`. Step statuses: `ok
 
 ## Versioning rule
 Adding optional fields = same API version. Removing/renaming a field or changing its meaning = bump `API_VERSION` in `relay/contract.py` **and** `X-Api-Version` in `RelayClient.kt`, and raise `MIN_APP_VERSION_CODE` only if old apps would break.
+
+## M19 additions (same API version: only optional additions)
+* `/rule_from_text` may now return triggers `charging_start`, `charging_stop`, `network_change` (`to`: `wifi|mobile|none`). An app older than 1.10.0 does not know them and will show the rule as "?" and never fire it, so update the app before teaching such rules.
+* `/orchestrate/run` is idempotent per `run_id`: repeating a finished id returns the saved result with `replayed: true` and makes no model calls; repeating a running id returns `state: "running"` and does not start a second run. Ids are remembered for the last 64 runs while the relay stays up.

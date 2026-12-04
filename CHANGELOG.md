@@ -1,5 +1,34 @@
 # Changelog
 
+## M19a — Autonomous Evolution (app 1.10.0 / code 22, relay m19a)
+
+### Implemented AND tested here (relay: 298 unit tests pass, 39 of them for M17–M19)
+- Rule triggers `charging_start`, `charging_stop`, `network_change` (to wifi/mobile/none): validated on the relay, taught by voice/text like any rule, prompt tells the model to say the check delay honestly.
+- Orchestrator idempotency: the same `run_id` never runs twice (finished = saved answer replayed, running = refused).
+
+### Implemented, NOT compiled or run here (no Android SDK): needs the GitHub Actions build + a phone
+- The three new triggers on the phone. Android has no always-on, battery-cheap way to hear "charger plugged" or "Wi-Fi joined" for a background app, so the existing 15-minute WorkManager job compares with last time: **a rule can fire up to ~15 minutes late**, and the rule text says so. Nothing runs in the background all the time.
+- Per-rule **pause** (1 hour / 1 day, automatic resume; logged as "skipped: paused"), kept separate from ⏻ disable.
+- Per-rule **🧪 परखो**: shows whether conditions hold right now and what level would happen, running and logging nothing.
+- Every rule card now shows its **risk** (from its actions, in code), the **permissions it needs**, and its **last result**.
+- **Background health line** in 🧭 > setup: when the 15-minute check last ran, with a warning if it is older than 45 minutes (battery saver / vendor restrictions), plus a plain note that Android gives no guarantee.
+- Already in M16 and unchanged: rules start at L1 (suggest only), calls/messages can never be automatic, kill switch, "why did this run" log, edit by re-teaching, delete, battery-optimization and permission shortcuts, Doze-friendly design (WorkManager + inexact alarms, no foreground service).
+
+### Not done in M19a (honest list)
+- No foreground service was added: nothing in M19 needs a user-visible ongoing task, so adding one would only cost battery.
+- The relay has no job queue (nothing genuinely needs the cloud to run later); only the idempotency and the existing retry/budget ceilings.
+- No "selected app state" trigger beyond the existing "app opened"; no calendar trigger.
+- Pause timestamps live in app preferences, not in the rule database, on purpose (no new database migration on top of M17's).
+- Smart-home integrations: none (no supported API was in scope; the existing Wi-Fi/Bluetooth actions only open the system panel).
+
+### Check on the phone
+1. 🧭 > नियम: teach "जब मैं चार्जर लगाऊँ तो DND बंद कर दो" → draft says "जाँच हर ~15 मिनट में". Save.
+2. Card shows जोखिम / ज़रूरी अनुमतियाँ (DND अनुमति) / (no "आख़िरी" yet).
+3. 🧪 परखो → a sentence, and "❓ क्यों चला" still shows nothing new.
+4. ⏸ 1 घंटा → red "पॉज़ है … तक"; ▶ पॉज़ हटाओ clears it.
+5. Plug the charger, wait up to ~15–20 min (or open the app so the worker runs): the log shows `ran`/`skipped` with the reason.
+6. Setup panel: "बैकग्राउंड जाँच … मिनट पहले चली ✓".
+
 ## M18a — Visual Evolution (app 1.9.0 / code 21; relay unchanged at m17a)
 
 ### Implemented, NOT compiled or run here (no Android SDK in this environment): needs the GitHub Actions build + a phone

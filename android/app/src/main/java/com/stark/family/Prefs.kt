@@ -58,6 +58,22 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("killed", false)
         set(v) { sp.edit().putBoolean("killed", v).apply() }
 
+    // ---- M19: the 15-minute worker compares charging/network with last time to spot a change; also its own heartbeat ----
+    var lastCharging: Int
+        get() = sp.getInt("last_charging", -1)
+        set(v) { sp.edit().putInt("last_charging", v).apply() }
+    var lastNetwork: String
+        get() = sp.getString("last_network", "") ?: ""
+        set(v) { sp.edit().putString("last_network", v).apply() }
+    var workerLastRun: Long
+        get() = sp.getLong("worker_last_run", 0L)
+        set(v) { sp.edit().putLong("worker_last_run", v).apply() }
+
+    /** Timed pause for one rule (it stays enabled and is logged as "skipped: paused"). 0 = not paused. */
+    fun rulePausedUntil(id: Long): Long = sp.getLong("rule_pause_$id", 0L)
+    fun setRulePausedUntil(id: Long, ts: Long) { sp.edit().putLong("rule_pause_$id", ts).apply() }
+    fun clearRulePause(id: Long) { sp.edit().remove("rule_pause_$id").apply() }
+
     var proactiveOn: Boolean
         get() = sp.getBoolean("proactive_on", true)
         set(v) { sp.edit().putBoolean("proactive_on", v).apply() }

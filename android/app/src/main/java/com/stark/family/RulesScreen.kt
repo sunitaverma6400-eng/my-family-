@@ -84,9 +84,12 @@ fun RulesScreen(ch: Character, onClose: () -> Unit) {
     var confirmDelete by remember { mutableStateOf<Rule?>(null) }
     var pats by remember { mutableStateOf(listOf<PatternState>()) }
     var plogs by remember { mutableStateOf(listOf<ProactiveLog>()) }
+    var lastLog by remember { mutableStateOf(mapOf<Long, RuleLog>()) }
+    var preview by remember { mutableStateOf<Pair<Long, String>?>(null) }
 
     LaunchedEffect(tick) {
         rules = repo.dao.rules()
+        lastLog = rules.mapNotNull { r -> repo.dao.logsOf(r.id, 1).firstOrNull()?.let { l -> r.id to l } }.toMap()
         logs = repo.dao.recentLogs(60)
         ruleLogs = if (openLogs >= 0) repo.dao.logsOf(openLogs, 10) else emptyList()
         snap = ContextEngine.snapshot(ctx)
@@ -144,6 +147,14 @@ fun RulesScreen(ch: Character, onClose: () -> Unit) {
                             Text("${who.name} · ${RuleModel.levelName(RuleModel.effectiveLevel(r, Autonomy.allowedLevels(ctx, r.speaker)))}${if (r.enabled) "" else " · बंद"}", color = who.accent, fontSize = 12.sp)
                             Text(RuleModel.describeRule(r).substringBefore("\nशुरुआत:"), color = FG, fontSize = 13.sp, lineHeight = 19.sp)
                             Text("हाँ कहा ${r.good} · मना ${r.bad}", color = DIM, fontSize = 11.sp)
+                            Text("जोखिम: ${RuleModel.riskLabel(r)}", color = DIM, fontSize = 11.sp)
+                            RuleModel.permissionsNeeded(r).takeIf { it.isNotEmpty() }?.let { Text("ज़रूरी अनुमतियाँ: " + it.joinToString("; "), color = DIM, fontSize = 11.sp) }
+                            lastLog[r.id]?.let { l ->
+                                Text("आख़िरी: ${SimpleDateFormat("dd MMM HH:mm", Locale.US).format(Date(l.ts))} · ${l.decision} — ${l.result.ifBlank { l.why }}".take(160), color = DIM, fontSize = 11.sp)
+                            }
+                            val pausedUntil = prefs.rulePausedUntil(r.id)
+                            val paused = pausedUntil > System.currentTimeMillis()
+                            if (paused) Text("⏸ पॉज़ है: ${SimpleDateFormat("dd MMM HH:mm", Locale.US).format(Date(pausedUntil))} तक कुछ नहीं होगा", color = RED, fontSize = 12.sp)
                             val high = RuleModel.hasHigh(r)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(1 to "L1 सुझाव", 2 to "L2 अपने-आप", 3 to "L3 पूछकर").forEach { (l, name) ->
@@ -169,6 +180,16 @@ fun RulesScreen(ch: Character, onClose: () -> Unit) {
                                 TextButton(onClick = { openLogs = if (openLogs == r.id) -1L else r.id; tick++ }) { Text("❓ क्यों चला", color = ch.accent2, fontSize = 13.sp) }
                                 TextButton(onClick = { confirmDelete = r }) { Text("🗑", color = RED, fontSize = 13.sp) }
                             }
+                            Row {
+                                if (paused) {
+                                    TextButton(onClick = { prefs.clearRulePause(r.id); tick++ }) { Text("▶ पॉज़ हटाओ", color = ch.accent, fontSize = 13.sp) }
+                                } else {
+                                    TextButton(onClick = { prefs.setRulePausedUntil(r.id, System.currentTimeMillis() + 3_600_000L); tick++ }) { Text("⏸ 1 घंटा", color = ch.accent2, fontSize = 13.sp) }
+                                    TextButton(onClick = { prefs.setRulePausedUntil(r.id, System.currentTimeMillis() + 86_400_000L); tick++ }) { Text("⏸ 1 दिन", color = ch.accent2, fontSize = 13.sp) }
+                                }
+                                TextButton(onClick = { preview = r.id to RuleEngine.preview(ctx, r) }) { Text("🧪 परखो", color = ch.accent2, fontSize = 13.sp) }
+                            }
+                            preview?.takeIf { it.first == r.id }?.let { Text(it.second, color = FG, fontSize = 12.sp) }
                             if (openLogs == r.id) {
                                 if (ruleLogs.isEmpty()) Text("अभी तक कुछ नहीं चला।", color = DIM, fontSize = 12.sp)
                                 ruleLogs.forEach { l ->
@@ -231,6 +252,15 @@ fun RulesScreen(ch: Character, onClose: () -> Unit) {
                             Text("Accessibility (ऐप खुलने वाले नियम के लिए): ${if (a11y) "चालू ✓" else "बंद ✗"}", color = if (a11y) GREEN else DIM, fontSize = 13.sp)
                             val ignoring = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
                             Text("बैटरी ऑप्टिमाइज़ेशन से छूट: ${if (ignoring) "✓" else "✗ (vivo में नियम समय पर चलने के लिए बेहतर)"}", color = if (ignoring) GREEN else DIM, fontSize = 13.sp)
+                            val lastRun = prefs.workerLastRun
+                            val ageMin = if (lastRun > 0) (System.currentTimeMillis() - lastRun) / 60_000 else -1L
+                            val stale = ageMin < 0 || ageMin > 45
+                            Text(
+                                "बैकग्राउंड जाँच (हर ~15 मिनट): " + (if (ageMin < 0) "अभी तक नहीं चली" else "$ageMin मिनट पहले चली") +
+                                    (if (stale) " ✗ Android ने रोका हो सकता है (बैटरी सेवर या कंपनी की पाबंदी): समय/बैटरी/चार्जर/नेटवर्क वाले नियम देर से चलेंगे" else " ✓"),
+                                color = if (stale) RED else GREEN, fontSize = 13.sp,
+                            )
+                            Text("ध्यान: Android बैकग्राउंड में लगातार चलने की गारंटी नहीं देता। नियम कोशिश करते हैं; जो छूटा वह लॉग में दिखता है।", color = DIM, fontSize = 11.sp)
                             if (!ignoring) TextButton(onClick = {
                                 try { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
                             }) { Text("🔋 छूट माँगो", color = ch.accent) }

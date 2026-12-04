@@ -5,13 +5,13 @@ do not). The relay never refuses an old app on this basis; it only REPORTS the m
 in diagnostics instead of failing in some confusing way.
 """
 API_VERSION = 1
-RELAY_VERSION = "m17a"
+RELAY_VERSION = "m19a"
 MIN_APP_VERSION_CODE = 19  # app 1.7.0 (M16) is the oldest build this relay is tested against
 
 FEATURES = [
     "chat", "chat_stream", "tools", "agent_step", "agent_look", "research", "family_ask", "family_room",
     "stt", "tts", "embed", "vision_describe", "summarize", "rule_from_text",
-    "tool_policy", "audit", "orchestrate", "version_contract",
+    "tool_policy", "audit", "orchestrate", "version_contract", "rule_triggers_v2", "run_idempotency",
 ]
 
 

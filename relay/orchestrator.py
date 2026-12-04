@@ -47,14 +47,38 @@ class Runs:
         self._lock, self._runs, self.stopped = threading.Lock(), {}, False
 
     def start(self, run_id):
+        """True = this call owns the run. False = refused (see `why`). Idempotent per run_id: a repeat never runs twice."""
         with self._lock:
             if self.stopped:
+                return False
+            old = self._runs.get(run_id)
+            if old is not None:
                 return False
             if len(self._runs) >= MAX_RUNS:
                 for k in [k for k, v in self._runs.items() if v["state"] != "running"][:MAX_RUNS // 2]:
                     del self._runs[k]
-            self._runs[run_id] = {"cancel": False, "state": "running"}
+            self._runs[run_id] = {"cancel": False, "state": "running", "result": None}
             return True
+
+    def refusal(self, run_id):
+        """What to tell a refused start: a finished run's saved answer, a 'still running' note, or the Stop notice."""
+        with self._lock:
+            old = self._runs.get(run_id)
+            if self.stopped and old is None:
+                return {"run_id": run_id, "state": "stopped", "steps": [], "answer": "", "llm_calls": 0, "ms": 0,
+                        "detail": "Emergency Stop चालू है; पहले resume कीजिए"}
+            if old is not None and old["state"] == "running":
+                return {"run_id": run_id, "state": "running", "steps": [], "answer": "", "llm_calls": 0, "ms": 0,
+                        "detail": "यह काम पहले से चल रहा है (दोबारा नहीं चलाया)"}
+            if old is not None and old.get("result") is not None:
+                return {**old["result"], "replayed": True}
+            return {"run_id": run_id, "state": "stopped", "steps": [], "answer": "", "llm_calls": 0, "ms": 0,
+                    "detail": "यह काम पहले हो चुका है"}
+
+    def save_result(self, run_id, result):
+        with self._lock:
+            if run_id in self._runs:
+                self._runs[run_id]["result"] = result
 
     def cancelled(self, run_id):
         with self._lock:
@@ -186,8 +210,7 @@ def run(router, personas, data, runs, clock=time.time):
     goal = _clip(data.get("goal"), 400)
     memory = data.get("memory") if isinstance(data.get("memory"), list) else []
     if not runs.start(run_id):
-        return {"run_id": run_id, "state": "stopped", "steps": [], "answer": "", "llm_calls": 0, "ms": 0,
-                "detail": "Emergency Stop चालू है; पहले resume कीजिए"}
+        return runs.refusal(run_id)
     budget = Budget(MAX_CALLS, DEADLINE_S, clock=clock)
     pl = plan(router, personas, goal, memory, budget)
     steps, done, state, last_sig = pl["steps"], [], "done", None
@@ -226,8 +249,10 @@ def run(router, personas, data, runs, clock=time.time):
     if runs.cancelled(run_id) and state in ("done", "degraded"):
         state = "stopped" if runs.stopped else "cancelled"
     runs.finish(run_id, state)
-    return {"run_id": run_id, "state": state, "plan_via": pl["via"], "plan_notes": pl["notes"], "steps": steps,
-            "answer": answer, "needs_approval": pending, "llm_calls": budget.used, "ms": int((clock() - t0) * 1000)}
+    out = {"run_id": run_id, "state": state, "plan_via": pl["via"], "plan_notes": pl["notes"], "steps": steps,
+           "answer": answer, "needs_approval": pending, "llm_calls": budget.used, "ms": int((clock() - t0) * 1000)}
+    runs.save_result(run_id, out)
+    return out
 
 
 def _run_step(router, persona, memory, step, done, budget):
