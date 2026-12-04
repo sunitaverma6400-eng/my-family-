@@ -133,6 +133,9 @@ fun CommandCenterScreen(vm: ChatViewModel, onClose: () -> Unit) {
                 r?.first != null, t.accent, t.error,
             )
             Chip(if (vm.killed) "⛔ kill switch चालू" else "✅ चल रहा", vm.killed, t.error, t.dim)
+            // which brain is answering: there is no on-device model, so offline means "no answers, nothing lost"
+            val offline = net == "ऑफ़लाइन" || relay?.first == null && relay != null
+            Chip(if (offline) "📴 ऑफ़लाइन: जवाब नहीं आएँगे, संदेश सुरक्षित" else "☁ क्लाउड (आपका relay)", offline, t.error, t.dim)
         }
 
         LazyColumn(
@@ -147,6 +150,24 @@ fun CommandCenterScreen(vm: ChatViewModel, onClose: () -> Unit) {
                 }
             }
             if (status.isNotBlank()) item { Text(status, color = t.accent2, fontSize = 13.sp) }
+
+            // a message that got no answer is kept here until it is sent again or dropped
+            if (prefs.unsentText.isNotBlank()) item {
+                Panel("📮 अधूरा संदेश (जवाब नहीं आया)", t.card, t.outline, shape, null) {
+                    Text(prefs.unsentText.take(160), color = t.fg, fontSize = 13.sp)
+                    Row {
+                        TextButton(onClick = {
+                            val c = prefs.unsentChar.ifBlank { "jarvis" }
+                            val msg = prefs.unsentText
+                            vm.clearUnsent()
+                            vm.select(c)
+                            vm.send(msg)
+                            onClose()
+                        }) { Text("🔁 फिर भेजो", color = t.accent, fontSize = 13.sp) }
+                        TextButton(onClick = { vm.clearUnsent(); tick++ }) { Text("🗑 छोड़ो", color = t.dim, fontSize = 13.sp) }
+                    }
+                }
+            }
 
             // agent fleet: tap one to talk to it
             item {
@@ -270,6 +291,8 @@ fun CommandCenterScreen(vm: ChatViewModel, onClose: () -> Unit) {
                         vm.send("कैमरे से एक तस्वीर लेकर बताओ कि इसमें क्या है")
                         onClose()
                     }
+                    QuickChip("🔁 दोहराओ", t.accent2) { status = if (Speaker.replay(ctx)) "पिछला जवाब फिर सुना रहा हूँ" else "दोहराने को कुछ नहीं (या आवाज़ बंद है)" }
+                    QuickChip("🛡 सुरक्षा", t.accent2) { vm.showSecurity = true }
                     QuickChip("🗼 टावर", t.accent2) { vm.showCommand = false; vm.showHouse = true }
                     QuickChip("🛋 कमरा", t.accent2) { vm.showCommand = false; vm.showRoom = true }
                     QuickChip("📏 नियम", t.accent2) { vm.showRules = true }
@@ -291,7 +314,8 @@ fun CommandCenterScreen(vm: ChatViewModel, onClose: () -> Unit) {
             Ctl("⏹", "रोको", t.error, Modifier.weight(1f)) {
                 Orchestra.stopAll(ctx)
                 CameraBridge.cancel()
-                status = "सब रोकने की माँग भेजी (चल रहे काम, कैमरे का इंतज़ार)। फिर शुरू करने के लिए ▶ दबाइए।"
+                Speaker.stop()
+                status = "सब रोकने की माँग भेजी (चल रहे काम, आवाज़, कैमरे का इंतज़ार)। फिर शुरू करने के लिए ▶ दबाइए।"
             }
             if (Orchestra.halted) Ctl("▶", "चालू", t.accent, Modifier.weight(1f)) { Orchestra.resume(ctx); status = "रोक हटाई।" }
             Ctl(if (muted) "🔇" else "🔊", if (muted) "म्यूट" else "आवाज़", t.accent2, Modifier.weight(1f)) {

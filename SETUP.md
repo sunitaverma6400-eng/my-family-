@@ -128,25 +128,3 @@ Release वाला चरण फ़ेल हो तो run लाल दि�
 5. फ़ॉन्ट: इंटरनेट के बिना ऐप फ़ोन के फ़ॉन्ट इस्तेमाल करता है (sans, serif, mono, condensed, rounded)। Orbitron/Rajdhani जैसा अपना फ़ॉन्ट चाहिए तो `.ttf` को `android/app/src/main/assets/fonts/` में रखिए और थीम में `type.asset` का नाम लिखिए (जैसे jarvis.json में `Orbitron-Regular.ttf` पहले से लिखा है)। फ़ाइल न हो तो सिस्टम फ़ॉन्ट अपने-आप चलता है। देवनागरी के लिए फ़ोन का फ़ॉन्ट साथ देता है।
 6. आवाज़ें: अपनी फ़ाइलें `android/app/src/main/assets/sounds/<किरदार>_<घटना>.ogg` (घटनाएँ: switch, ok, error, summon); न हों तो हर किरदार की अपनी छोटी धुन।
 7. पुराने फ़ोन (Android 12 या कम) पर चमक सादी (शेडर के बिना) दिखती है; Android 13+ पर AGSL शेडर।
-
-## M20A operations endpoints
-After deploying the M20A relay:
-- `GET /health` is the public liveness check and should report `version: m20a`.
-- `GET /ready` is the deployment readiness check (200 when `APP_TOKEN` is configured).
-- `GET /ops/metrics` requires `X-App-Token` and reports bounded per-route request counts and latency.
-- `GET /ops/diagnostics` requires `X-App-Token` and reports provider key counts and mesh backend status. It never returns key values.
-- Responses include `X-Request-ID`; share this ID with relay logs when reporting a problem.
-
-Metrics are in-memory and reset when the process restarts. Keep the single Gunicorn worker setting unless the provider router's shared cooldown state is moved to a shared backend in a later release.
-
-
-## M21A endpoints (all require `X-App-Token`)
-- `POST /agents/collaborate` — bounded collaboration plan; planning only, does not launch agents. Body: `{"goal":"..."}`.
-- `GET /skills/catalog` — read-only list of declared capabilities. Skills are not arbitrary executable plugins.
-- `GET /scheduler/tasks?status=open&limit=100` — list tasks.
-- `POST /scheduler/tasks` — create a task. Body: `{"title":"...","due_at":<unix-seconds>}` (`due_at` optional).
-- `PATCH /scheduler/tasks/<id>` — set status to `open`, `done`, or `cancelled`.
-- `GET /sync/state?device_id=<id>` — fetch the device state and revision.
-- `PUT` or `POST /sync/state` — upload state (POST is the Android client alias). Body: `{"device_id":"...","payload":{},"expected_revision":0}`. A stale revision returns HTTP 409.
-
-M21A does not execute generated code, run arbitrary skills, send messages, or deploy itself. Keep `APP_TOKEN` private. For durable task/sync storage on Render, set `M21_DB_PATH` to a mounted persistent-disk path; without persistent storage, local SQLite data can be lost on redeploy/restart depending on the host.

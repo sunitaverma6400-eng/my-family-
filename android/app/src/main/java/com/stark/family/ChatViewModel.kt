@@ -57,6 +57,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var showRoom by mutableStateOf(false)
     /** M18: the Command Center dashboard. */
     var showCommand by mutableStateOf(false)
+    /** M20: the Security Center. */
+    var showSecurity by mutableStateOf(false)
 
     /** A scene asked for by a notification ("सुबह की बातचीत तैयार है"): started when the room opens. */
     var pendingRoomScene by mutableStateOf<String?>(null)
@@ -197,6 +199,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** M20: keep the last message that got no answer, so nothing typed or spoken is lost. Cleared on the next good answer. */
+    fun markUnsent(charId: String, text: String) {
+        prefs.unsentChar = charId
+        prefs.unsentText = text.take(500)
+    }
+
+    fun clearUnsent() {
+        prefs.unsentChar = ""
+        prefs.unsentText = ""
+    }
+
     fun send(text: String) {
         val t = text.trim()
         if (t.isEmpty() || busy) return
@@ -254,6 +267,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     if (r.degraded && liveIdx >= 0) { list.removeAt(liveIdx); liveIdx = -1 }
                     if (!r.degraded) {
+                        clearUnsent()
                         var meta = "${r.provider} · ${r.model}"
                         if (!r.languageOk) meta += " · ⚠ जवाब चुनी हुई भाषा में पूरा नहीं"
                         if (liveIdx >= 0) list[liveIdx] = Msg(Kind.AI, r.speech, meta, ch.id) else list.add(Msg(Kind.AI, r.speech, meta, ch.id))
@@ -318,14 +332,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     tries++
                     if (tries == 1) list.add(Msg(Kind.NOTE, r.speech))
                     if (tries >= 3) {
-                        list.add(Msg(Kind.NOTE, "✗ अभी जवाब नहीं मिल पाया। थोड़ी देर बाद फिर भेजिए।"))
+                        markUnsent(ch.id, t)
+                        list.add(Msg(Kind.NOTE, "✗ अभी जवाब नहीं मिल पाया। आपका संदेश सुरक्षित है: 🎛 कमांड में 📮 से फिर भेज सकते हैं।"))
                         Feedback.event(getApplication<Application>(), ch.id, "error")
                         break
                     }
                     delay(maxOf(r.retryAfterS, 8) * 1000L)
                 }
             } catch (e: RelayClient.RelayException) {
-                list.add(Msg(Kind.NOTE, "✗ " + (e.message ?: "त्रुटि")))
+                markUnsent(ch.id, t)
+                list.add(Msg(Kind.NOTE, "✗ " + (e.message ?: "त्रुटि") + " (आपका संदेश सुरक्षित है: 🎛 कमांड में 📮 से फिर भेज सकते हैं)"))
                 Feedback.event(getApplication<Application>(), ch.id, "error")
             } catch (e: Exception) {
                 list.add(Msg(Kind.NOTE, "✗ अनपेक्षित त्रुटि: ${e.javaClass.simpleName}"))

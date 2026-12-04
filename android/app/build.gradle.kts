@@ -25,10 +25,24 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Release key (M20): it exists ONLY inside the CI run (GitHub secrets -> environment variables) and is never
+        // committed. Without those variables a release build is simply left unsigned.
+        create("release") {
+            val path = System.getenv("RELEASE_KEYSTORE_PATH")
+            if (!path.isNullOrBlank()) {
+                storeFile = file(path)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug { signingConfig = signingConfigs.getByName("debug") }
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            if (!System.getenv("RELEASE_KEYSTORE_PATH").isNullOrBlank()) signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

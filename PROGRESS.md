@@ -32,7 +32,7 @@
 | 17 | Blueprint M17: Memory 2.0 (provenance, conflicts), tool policy + audit, orchestrator, version contract | 🟡 m17a: relay tested (292 tests); Android compile + फ़ोन परीक्षा बाक़ी — देखिए CHANGELOG.md |
 | 18 | Blueprint M18: 🎛 Command Center, orchestrator UI + approvals + Stop, camera consent | 🟡 m18a: Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md |
 | 19 | Blueprint M19: नए triggers (चार्जर/नेटवर्क), rule पॉज़ + 🧪 परखो + जोखिम/अनुमतियाँ, background health, relay idempotency | 🟡 m19a: relay tested (298 tests); Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md |
-| 20 | Blueprint M20: Hybrid cloud+local AI, voice, Security Center, release signing | ⏳ |
+| 20 | Blueprint M20: Security Center, token rotation, metrics, crash log, unsent keeper, release signing path (local AI model NOT included) | 🟡 m20a: relay tested (311 tests); Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md, docs/RELEASE.md |
 
 ## M5 में क्या है / क्या नहीं (ईमानदारी से)
 - है: Accessibility से स्क्रीन पढ़ना (node tree), टैप/लंबा दबाना/स्क्रॉल/स्वाइप/टाइप/Enter/Back/Home/Recents/ऐप खोलना, हर क़दम के बाद जाँच (verify), एक बार दूसरा तरीक़ा, फिर आपसे पूछना, लूप की पहचान, 30 क़दम और 5 मिनट की सीमा, ⏹ STOP, स्क्रीन छूने पर ठहरना, छूने वाली चीज़ की रंगीन रूपरेखा, 📋 गतिविधि लॉग (हर क़दम), संवेदनशील ऐप पर रोक, पासवर्ड-फ़ील्ड/OTP/कार्ड की छँटाई, "कुछ बदलने से पहले पूछना", Ultron सिर्फ़ Observer, notification में "⏹ काम रोको"।
@@ -128,19 +128,3 @@
 - Gemini की key ठीक करना (backup provider), OpenRouter का free model चुनना।
 - याद ढूँढने में embedding, database encryption (PDF में optional)।
 - Quick Settings tile, app shortcut, voice wake, Level-2 स्वचालित काम आदि (आगे के milestones में)।
-
-
-## M20A – Operational Intelligence & Observability
-- Added privacy-preserving per-route request counts and latency telemetry with bounded memory.
-- Added authenticated `/ops/metrics` and `/ops/diagnostics` endpoints; diagnostics reveal provider-key counts only, never credentials.
-- Added `/ready` deployment readiness probe, request correlation IDs, and baseline response security/cache headers.
-- Updated relay contract version to `m20a`; Android API remains backward-compatible (API v1).
-- Added M20A operational tests.
-
-
-## M21A status
-- Backend modules: multi-agent planning, SQLite task scheduler, declarative skills catalog, revisioned device sync.
-- Android RelayClient: added calls for collaboration plan, task creation and sync upload.
-- Android app version: 1.11.0 / versionCode 23.
-- Validation in build environment: Python compilation passed; 4 M21 unit tests passed. Full Flask/API suite and Android Gradle APK build were not run because Flask/Android build dependencies are not available in this environment.
-- Render note: SQLite state uses `M21_DB_PATH` (default `relay/m21_state.sqlite3`). On ephemeral hosting storage, task/sync data may reset on redeploy; configure persistent storage before relying on durable records.

@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)
         Background.start(this)
         RoomScheduler.arm(this)
         handleRoomIntent(intent)
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
                 else if (vm.showActivity) ActivityScreen(vm.character) { vm.showActivity = false }
                 else if (vm.showSkills) SkillsScreen(vm.character) { vm.showSkills = false }
                 else if (vm.showRules) RulesScreen(vm.character) { vm.showRules = false }
+                else if (vm.showSecurity) SecurityCenterScreen(vm) { vm.showSecurity = false }
                 else if (vm.showCommand) CommandCenterScreen(vm) { vm.showCommand = false }
                 else if (vm.showRoom) RoomScreen(vm) { vm.showRoom = false }
                 else if (vm.showTheme) ThemeSettingsScreen { vm.showTheme = false }

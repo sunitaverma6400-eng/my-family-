@@ -1,5 +1,34 @@
 # Changelog
 
+## M20a — Ultimate Evolution, first slice (app 1.11.0 / code 23, relay m20a)
+
+### Implemented AND tested here (relay: 311 unit tests pass, 52 of them for M17–M20)
+- **Token rotation without downtime:** set `APP_TOKEN_NEXT` on Render (add it by hand under Environment; it is deliberately not in render.yaml so a blueprint sync cannot prompt or break). The relay then accepts both. `GET /security/status` says which token the app used and what to do next, and never shows a secret. Comparison is constant-time for both tokens. "Revoke access" = change `APP_TOKEN` (there are no per-device sessions in this design).
+- **Metrics without content:** `GET /metrics` (token) gives uptime, request counts, 5xx and 401 counts, p50/p95 latency (overall and per route), the last 15 minutes, next-token uses, provider health. Only route, status code and duration are recorded: no headers, bodies, tokens or text.
+
+### Implemented, NOT compiled or run here (no Android SDK): needs the GitHub Actions build + a phone
+- **🛡 Security Center** (`SecurityCenter.kt`, chip "🛡 सुरक्षा" in 🎛 कमांड): permission dashboard (mic, camera, location incl. "always", notifications, accessibility, overlay, notification access, contacts, calendar, SMS, all-files) with what each is for, ✓/✗ and a button to the right Android settings page; **⛔ Emergency Stop** (kill switch + plans + voice + camera wait); token/rotation status and unauthorized-attempt count; diagnostics (app/relay version match, uptime, requests, 5xx, latency, last 15 min); the relay's recent tool decisions (time, tool, status only); shortcut to the encrypted memory backup.
+- **Crash log** (`CrashLog.kt`): a crash writes time, error type, a short message and the first stack lines to a file on the phone, shown in the Security Center. Never sent anywhere.
+- **Unsent-message keeper:** when a message gets no answer (relay down, model busy), it is saved and shown in 🎛 कमांड as "📮 अधूरा संदेश" with 🔁 फिर भेजो. Cleared by the next good answer.
+- **Mode indicator:** the strip says "☁ क्लाउड (आपका relay)" or "📴 ऑफ़लाइन: जवाब नहीं आएँगे, संदेश सुरक्षित".
+- **Voice:** 🔁 दोहराओ (replays the last spoken reply) and ⏹ now also stops speech. Already in M16 and unchanged: interrupt, voice picker per character, speed, device/cloud voice, text chat as fallback, visible 🎤 state, wake word only if you turn it on.
+- **Release signing path:** `build.gradle.kts` signs `release` only if CI provides the key variables; new workflow `release-apk.yml` (manual or `v*` tag) decodes the key from GitHub secrets into a temp file, builds, **verifies the certificate is not the debug one**, and deletes the key. Debug builds are untouched. Read `docs/RELEASE.md` first: installing a release APK over the debug install means uninstalling it, which erases app data.
+
+### NOT in M20a (honest list)
+- **No on-device (local) AI model.** Adding one needs a new native dependency (e.g. MediaPipe LLM or llama.cpp) plus a model download of roughly 1–3 GB, and only works well on phones with plenty of RAM. I cannot add or verify that here; without it, "offline" means "no answers, nothing lost". If you want it, say so and give the phone's RAM.
+- No server-side job queue (nothing in the app needs the cloud to run work later).
+- Relay metrics and the audit log reset when Render restarts the relay; there is no persistent monitoring or alerting.
+- No automatic secret scanning or dependency review; no R8/minification; no Play Store signing.
+- Rules still cannot hear "charger plugged" instantly (15-minute check, from M19).
+
+### Check on the phone
+1. 🎛 कमांड > 🛡 सुरक्षा opens. Permission rows show ✓/✗; tap "खोलो" on a ✗ and return, then 🔄.
+2. Diagnostics: app 1.11.0, relay m20a, "मेल ✓", uptime/requests/latency filled in.
+3. Turn Wi-Fi/data off, send a chat message: error note says the message is safe; 🎛 shows 📮 with the text; turn network on, 🔁 फिर भेजो sends it.
+4. Speak/read a reply, then 🎛 > 🔁 दोहराओ plays it again; ⏹ stops it.
+5. ⛔ अभी सब रोको: strip shows kill switch on; ▶ फिर चालू करो restores.
+6. Token rotation dry run (optional): add APP_TOKEN_NEXT=<new> on Render, put the new token in the app, 🔄 in Security Center: "ऐप नए token पर है…". Then set APP_TOKEN to the new value and remove APP_TOKEN_NEXT.
+
 ## M19a — Autonomous Evolution (app 1.10.0 / code 22, relay m19a)
 
 ### Implemented AND tested here (relay: 298 unit tests pass, 39 of them for M17–M19)
@@ -87,28 +116,3 @@
 1. In 📚 याददाश्त make an encrypted backup (migration is written to keep data, but this is a DB schema change that was not run on a phone).
 2. Push, wait for the green Actions build, install over the old app.
 3. Check: Memory opens and old facts are there; 🧠 Brain Status shows `RELAY m17a · API v1 · app 1.8.0`.
-
-## M19A Evolution Upgrade — relay additions
-
-- Added authenticated worker mesh registry: heartbeat, status, leave, stale-node reporting, and optional Redis-backed shared state via `REDIS_URL`.
-- Added review-first log analysis for timeout, quota/rate-limit, authentication, server-error, and memory failure patterns.
-- Added `/evolution/status` to make the safety boundary explicit: no automatic code edits or deployment.
-- Updated relay feature contract and API documentation. Existing endpoints and Android API version remain unchanged.
-- Validation in this workspace: Python syntax checks and mesh/evolution smoke tests pass. Full relay test suite and Android APK build still need CI validation.
-
-
-## M20A
-- Operations dashboard endpoints: `/ops/metrics`, `/ops/diagnostics`, `/ready`.
-- Request IDs (`X-Request-ID`) and baseline security/cache headers.
-- Bounded, privacy-preserving route telemetry; request content and credentials are never recorded.
-- Relay reports version `m20a`.
-
-
-## M21A — Advanced Intelligence Platform
-- Added bounded multi-agent collaboration planning endpoint (`/agents/collaborate`).
-- Added persistent SQLite task/reminder records (`/scheduler/tasks`); tasks are records, not autonomous commands.
-- Added declarative skill catalog (`/skills/catalog`) with arbitrary code execution disabled.
-- Added revisioned device-state sync (`/sync/state`) with conflict detection and 64 KB payload limit.
-- Added Android RelayClient methods for collaboration planning, task creation, and state upload.
-- Updated Android version to 1.11.0 (versionCode 23) and relay contract to m21a.
-- Safety: generated patches, skill execution, and automatic production deployment remain disabled; user approval is required.

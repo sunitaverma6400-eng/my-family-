@@ -69,6 +69,14 @@ class Prefs(ctx: Context) {
         get() = sp.getLong("worker_last_run", 0L)
         set(v) { sp.edit().putLong("worker_last_run", v).apply() }
 
+    /** M20: the last message that got no answer (relay down / model busy), kept so nothing typed or spoken is lost. */
+    var unsentChar: String
+        get() = sp.getString("unsent_char", "") ?: ""
+        set(v) { sp.edit().putString("unsent_char", v).apply() }
+    var unsentText: String
+        get() = sp.getString("unsent_text", "") ?: ""
+        set(v) { sp.edit().putString("unsent_text", v).apply() }
+
     /** Timed pause for one rule (it stays enabled and is logged as "skipped: paused"). 0 = not paused. */
     fun rulePausedUntil(id: Long): Long = sp.getLong("rule_pause_$id", 0L)
     fun setRulePausedUntil(id: Long, ts: Long) { sp.edit().putLong("rule_pause_$id", ts).apply() }

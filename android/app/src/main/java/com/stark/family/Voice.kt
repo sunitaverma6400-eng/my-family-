@@ -107,11 +107,23 @@ object Speaker {
         return out.ifEmpty { listOf(text) }
     }
 
+    /** The last thing spoken, for "🔁 दोहराओ". Kept in memory only. */
+    @Volatile var lastId: String = ""
+    @Volatile var lastText: String = ""
+
+    fun replay(ctx: Context): Boolean {
+        if (lastText.isBlank()) return false
+        speak(ctx, lastId, lastText)
+        return true
+    }
+
     fun speak(ctx: Context, characterId: String, text: String, prepared: String = "") {
         val app = ctx.applicationContext
         if (!Prefs(app).voiceOn || KillSwitch.on(app)) return
         val spoken = clean(prepared.ifBlank { text })
         if (spoken.isBlank()) return
+        lastId = characterId
+        lastText = spoken
         stop()
         speaking = true  // set at once: whoever calls awaitDone() right after speak() must not see a gap
         job = scope.launch {
