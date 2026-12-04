@@ -42,3 +42,16 @@ Adding optional fields = same API version. Removing/renaming a field or changing
 ## M19 additions (same API version: only optional additions)
 * `/rule_from_text` may now return triggers `charging_start`, `charging_stop`, `network_change` (`to`: `wifi|mobile|none`). An app older than 1.10.0 does not know them and will show the rule as "?" and never fire it, so update the app before teaching such rules.
 * `/orchestrate/run` is idempotent per `run_id`: repeating a finished id returns the saved result with `replayed: true` and makes no model calls; repeating a running id returns `state: "running"` and does not start a second run. Ids are remembered for the last 64 runs while the relay stays up.
+
+## M19A evolution endpoints (review-first)
+| Method + path | Auth | Purpose |
+|---|---|---|
+| `GET /mesh/status` | token | Worker registry, online/stale counts, registry backend (`redis` or `local`) |
+| `POST /mesh/heartbeat` | token | `{node_id, role?, capabilities[]?, metadata{}?}` registers/refreshes a worker; node IDs are validated |
+| `POST /mesh/leave` | token | `{node_id}` removes a worker from the registry |
+| `POST /evolution/analyze` | token | `{logs[]}` classifies common failures and returns safe remediation recommendations |
+| `GET /evolution/status` | token | Declares review-only evolution capabilities and confirms automatic code changes/deployment are off |
+
+Configure `REDIS_URL` on Render to share heartbeats between relay instances. Without it, the registry is process-local and intended only for one worker/local development. Redis is optional. Heartbeats expire after 180 seconds in Redis; status marks entries stale after 90 seconds. This mesh registry is coordination/visibility only: it does not run remote commands or synchronize model weights.
+
+The evolution analyzer is intentionally read-only. It classifies supplied log lines; it does not edit files, execute generated code, create pull requests, or deploy patches. Review and test all fixes before deployment.

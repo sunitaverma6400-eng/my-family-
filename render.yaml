@@ -19,3 +19,6 @@ services:
         sync: false
       - key: OPENROUTER_KEYS
         sync: false
+      # Optional: shared mesh registry across multiple relay instances.
+      - key: REDIS_URL
+        sync: false

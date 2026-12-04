@@ -8,8 +8,9 @@ import json
 import logging
 import os
 import time
+import uuid
 
-from flask import Flask, Response, jsonify, request, stream_with_context
+from flask import Flask, Response, jsonify, request, stream_with_context, g
 
 from prompting import (build_messages, clean_history, language_matches, language_ok, load_personas, norm_lang,
                        rewrite_request, strip_emoji)
@@ -28,6 +29,10 @@ import memorykit
 import contract
 import orchestrator as orch
 import toolpolicy
+import mesh as meshmod
+import evolution as evolutionmod
+import observability as observabilitymod
+import m21_platform as m21mod
 import tools as toolmod
 from router import PROVIDERS, AllBusy, Router, load_config
 from test_page import PAGE
@@ -49,6 +54,29 @@ def create_app(router=None, personas=None, token=None):
     limiter = toolpolicy.RateLimiter()
     audit = toolpolicy.AuditLog()
     runs = orch.Runs()
+    mesh_registry = meshmod.MeshRegistry()
+    telemetry = observabilitymod.Telemetry()
+    m21_store = m21mod.M21Store()
+
+    @app.before_request
+    def _request_started():
+        g.request_started = time.perf_counter()
+        supplied = request.headers.get("X-Request-ID", "")
+        # Accept only short, printable correlation IDs; otherwise issue our own.
+        g.request_id = supplied[:64] if supplied and all(32 < ord(c) < 127 for c in supplied[:64]) else uuid.uuid4().hex
+
+    @app.after_request
+    def _request_finished(response):
+        started = getattr(g, "request_started", None)
+        route = request.url_rule.rule if request.url_rule else "unmatched"
+        if started is not None:
+            telemetry.record(request.method, route, response.status_code,
+                             (time.perf_counter() - started) * 1000)
+        response.headers["X-Request-ID"] = getattr(g, "request_id", uuid.uuid4().hex)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     def guard():
         if not app_token:
@@ -64,6 +92,32 @@ def create_app(router=None, personas=None, token=None):
         extra = {"app_compat": contract.compat(code, api)} if (code is not None or api is not None) else {}
         return jsonify(ok=True, version=VERSION, api_version=contract.API_VERSION, time=int(time.time()),
                        characters=list(personas), **extra)
+
+    @app.get("/ready")
+    def ready():
+        """Lightweight deployment readiness probe; does not disclose configuration."""
+        configured = bool(app_token)
+        return jsonify(ready=configured, version=VERSION), (200 if configured else 503)
+
+    @app.get("/ops/metrics")
+    def ops_metrics():
+        if (r := guard()) is not None:
+            return r
+        return jsonify(telemetry.snapshot())
+
+    @app.get("/ops/diagnostics")
+    def ops_diagnostics():
+        """Operational overview. Reports configuration presence, never secret values."""
+        if (r := guard()) is not None:
+            return r
+        providers = {}
+        for name, keys in getattr(router, "keys", {}).items():
+            providers[name] = {"configured_keys": len(keys)}
+        mesh = mesh_registry.status()
+        return jsonify(ok=True, version=VERSION, api_version=contract.API_VERSION,
+                       providers=providers, mesh={"backend": mesh.get("backend"),
+                       "nodes": mesh.get("node_count", 0), "online": mesh.get("online", 0)},
+                       telemetry=telemetry.snapshot())
 
     @app.get("/version")
     def version():
@@ -136,6 +190,108 @@ def create_app(router=None, personas=None, token=None):
         runs.resume()
         audit.add("orchestrate", "user", "resume")
         return jsonify(ok=True, stopped=False)
+
+    @app.get("/mesh/status")
+    def mesh_status():
+        if (r := guard()) is not None:
+            return r
+        return jsonify(mesh_registry.status())
+
+    @app.post("/mesh/heartbeat")
+    def mesh_heartbeat():
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        try:
+            row = mesh_registry.heartbeat(data.get("node_id"), data.get("role", "worker"),
+                                          data.get("capabilities", []), data.get("metadata", {}))
+        except ValueError as exc:
+            return jsonify(error="bad_request", detail=str(exc)), 400
+        return jsonify(ok=True, node=row, backend=mesh_registry.backend)
+
+    @app.post("/mesh/leave")
+    def mesh_leave():
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        node_id = str(data.get("node_id") or "")[:64]
+        return jsonify(ok=mesh_registry.leave(node_id))
+
+    @app.post("/evolution/analyze")
+    def evolution_analyze():
+        """Classify supplied logs and recommend review steps; never edits or executes code."""
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        try:
+            result = evolutionmod.analyze_logs(data.get("logs", []))
+        except ValueError as exc:
+            return jsonify(error="bad_request", detail=str(exc)), 400
+        return jsonify(**result)
+
+    @app.get("/evolution/status")
+    def evolution_status():
+        if (r := guard()) is not None:
+            return r
+        return jsonify(ok=True, mode="review_only", automatic_code_changes=False,
+                       automatic_deployment=False, features=["log_classification", "safe_recommendations"])
+
+    # M21A: bounded multi-agent planning, task scheduling, declarative skills and device sync.
+    @app.post("/agents/collaborate")
+    def agents_collaborate():
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        try:
+            return jsonify(**m21mod.collaborate(data.get("goal")))
+        except ValueError as exc:
+            return jsonify(error="bad_request", detail=str(exc)), 400
+
+    @app.get("/skills/catalog")
+    def skills_catalog():
+        if (r := guard()) is not None:
+            return r
+        return jsonify(**m21mod.skills_catalog())
+
+    @app.route("/scheduler/tasks", methods=["GET", "POST"])
+    def scheduler_tasks():
+        if (r := guard()) is not None:
+            return r
+        if request.method == "GET":
+            return jsonify(tasks=m21_store.list_tasks(request.args.get("status", "all"), request.args.get("limit", 100)))
+        data = request.get_json(silent=True) or {}
+        try:
+            task = m21_store.create_task(data.get("title"), data.get("due_at"))
+        except ValueError as exc:
+            return jsonify(error="bad_request", detail=str(exc)), 400
+        return jsonify(ok=True, task=task), 201
+
+    @app.patch("/scheduler/tasks/<task_id>")
+    def scheduler_task_update(task_id):
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {}
+        try:
+            task = m21_store.update_task(task_id, data.get("status"))
+        except ValueError as exc:
+            return jsonify(error="bad_request", detail=str(exc)), 400
+        return (jsonify(ok=True, task=task), 200) if task else (jsonify(error="not_found"), 404)
+
+    @app.route("/sync/state", methods=["GET", "PUT", "POST"])
+    def sync_state():
+        if (r := guard()) is not None:
+            return r
+        data = request.get_json(silent=True) or {} if request.method == "PUT" else {}
+        device_id = data.get("device_id") if request.method == "PUT" else request.args.get("device_id")
+        if request.method == "GET":
+            if not device_id:
+                return jsonify(error="bad_request", detail="device_id required"), 400
+            return jsonify(**m21_store.get_sync(device_id))
+        try:
+            result = m21_store.put_sync(device_id, data.get("payload"), data.get("expected_revision"))
+        except (ValueError, TypeError) as exc:
+            return jsonify(error="bad_request", detail=str(exc)), 400
+        return (jsonify(ok=True, **result), 409) if result.get("conflict") else (jsonify(ok=True, **result), 200)
 
     @app.get("/test")
     def test_page():

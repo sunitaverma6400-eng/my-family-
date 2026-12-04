@@ -234,6 +234,22 @@ class RelayClient {
         }
     }
 
+    // M21A multi-agent planning (plan only; no background agent execution).
+    suspend fun collaboratePlan(base: String, token: String, goal: String): JSONObject? =
+        postOnce(base, "/agents/collaborate", token, JSONObject().put("goal", goal), 15)
+
+    // M21A task scheduler stores reminders/tasks; it does not execute arbitrary actions.
+    suspend fun createScheduledTask(base: String, token: String, title: String, dueAt: Long? = null): JSONObject? {
+        val body = JSONObject().put("title", title)
+        if (dueAt != null) body.put("due_at", dueAt)
+        return postOnce(base, "/scheduler/tasks", token, body, 12)
+    }
+
+    // M21A device-state sync uses optimistic revisions to avoid silent overwrites.
+    suspend fun putDeviceState(base: String, token: String, deviceId: String, payload: JSONObject, expectedRevision: Int): JSONObject? =
+        postOnce(base, "/sync/state", token, JSONObject().put("device_id", deviceId)
+            .put("payload", payload).put("expected_revision", expectedRevision), 12)
+
     private fun parseCalls(arr: JSONArray?): List<ToolCall> {
         val out = mutableListOf<ToolCall>()
         if (arr == null) return out

@@ -128,3 +128,19 @@
 - Gemini की key ठीक करना (backup provider), OpenRouter का free model चुनना।
 - याद ढूँढने में embedding, database encryption (PDF में optional)।
 - Quick Settings tile, app shortcut, voice wake, Level-2 स्वचालित काम आदि (आगे के milestones में)।
+
+
+## M20A – Operational Intelligence & Observability
+- Added privacy-preserving per-route request counts and latency telemetry with bounded memory.
+- Added authenticated `/ops/metrics` and `/ops/diagnostics` endpoints; diagnostics reveal provider-key counts only, never credentials.
+- Added `/ready` deployment readiness probe, request correlation IDs, and baseline response security/cache headers.
+- Updated relay contract version to `m20a`; Android API remains backward-compatible (API v1).
+- Added M20A operational tests.
+
+
+## M21A status
+- Backend modules: multi-agent planning, SQLite task scheduler, declarative skills catalog, revisioned device sync.
+- Android RelayClient: added calls for collaboration plan, task creation and sync upload.
+- Android app version: 1.11.0 / versionCode 23.
+- Validation in build environment: Python compilation passed; 4 M21 unit tests passed. Full Flask/API suite and Android Gradle APK build were not run because Flask/Android build dependencies are not available in this environment.
+- Render note: SQLite state uses `M21_DB_PATH` (default `relay/m21_state.sqlite3`). On ephemeral hosting storage, task/sync data may reset on redeploy; configure persistent storage before relying on durable records.

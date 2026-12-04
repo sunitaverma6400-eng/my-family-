@@ -87,3 +87,28 @@
 1. In 📚 याददाश्त make an encrypted backup (migration is written to keep data, but this is a DB schema change that was not run on a phone).
 2. Push, wait for the green Actions build, install over the old app.
 3. Check: Memory opens and old facts are there; 🧠 Brain Status shows `RELAY m17a · API v1 · app 1.8.0`.
+
+## M19A Evolution Upgrade — relay additions
+
+- Added authenticated worker mesh registry: heartbeat, status, leave, stale-node reporting, and optional Redis-backed shared state via `REDIS_URL`.
+- Added review-first log analysis for timeout, quota/rate-limit, authentication, server-error, and memory failure patterns.
+- Added `/evolution/status` to make the safety boundary explicit: no automatic code edits or deployment.
+- Updated relay feature contract and API documentation. Existing endpoints and Android API version remain unchanged.
+- Validation in this workspace: Python syntax checks and mesh/evolution smoke tests pass. Full relay test suite and Android APK build still need CI validation.
+
+
+## M20A
+- Operations dashboard endpoints: `/ops/metrics`, `/ops/diagnostics`, `/ready`.
+- Request IDs (`X-Request-ID`) and baseline security/cache headers.
+- Bounded, privacy-preserving route telemetry; request content and credentials are never recorded.
+- Relay reports version `m20a`.
+
+
+## M21A — Advanced Intelligence Platform
+- Added bounded multi-agent collaboration planning endpoint (`/agents/collaborate`).
+- Added persistent SQLite task/reminder records (`/scheduler/tasks`); tasks are records, not autonomous commands.
+- Added declarative skill catalog (`/skills/catalog`) with arbitrary code execution disabled.
+- Added revisioned device-state sync (`/sync/state`) with conflict detection and 64 KB payload limit.
+- Added Android RelayClient methods for collaboration planning, task creation, and state upload.
+- Updated Android version to 1.11.0 (versionCode 23) and relay contract to m21a.
+- Safety: generated patches, skill execution, and automatic production deployment remain disabled; user approval is required.
