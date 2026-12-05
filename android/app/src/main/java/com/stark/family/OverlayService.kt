@@ -707,6 +707,35 @@ class OverlayService : Service() {
         val h = hist.getOrPut(cid) { mutableListOf() }
         job = scope.launch {
             try {
+                // M21c: same offline fallback as the in-app chat (timer, alarm, torch, do-not-disturb, open an app, no AI)
+                val net = Net.state(applicationContext)
+                if (net == Net.State.NONE || net == Net.State.LIMITED || OfflineIntent.parse(t) != null) {
+                    var up = net != Net.State.NONE
+                    if (up) {
+                        waking = true
+                        up = client.reachable(prefs.relayUrl)
+                        waking = false
+                    }
+                    if (!up) {
+                        val why = when (net) {
+                            Net.State.NONE -> "इंटरनेट बंद है"
+                            Net.State.LIMITED -> "इंटरनेट चल नहीं रहा"
+                            else -> "Relay अभी जवाब नहीं दे रहा (सोया हो सकता है)"
+                        }
+                        if (offlineInBubble(t, why)) {
+                            said = "📴 बिना AI के किया"
+                            scheduleCollapse()
+                            return@launch
+                        }
+                        if (net != Net.State.OK) {
+                            keepUnsent(cid, t)
+                            said = "✗ $why। आपका संदेश सुरक्षित है: इंटरनेट आने पर ऐप के 🎛 कमांड में 📮 से फिर भेज सकते हैं।"
+                            scheduleCollapse()
+                            return@launch
+                        }
+                        // else: not a phone-only command, and the relay may only be waking up: wait for it as usual
+                    }
+                }
                 val mem = repo.relevant(t, cid)
                 val r = client.chat(
                     prefs.relayUrl, prefs.token, cid, t, h.takeLast(8),
@@ -714,6 +743,7 @@ class OverlayService : Service() {
                     language = prefs.languageFor(cid),
                 ) { waking = it }
                 said = r.speech.ifBlank { if (r.toolCalls.isEmpty()) "..." else "ठीक है।" }
+                if (!r.degraded) { prefs.unsentChar = ""; prefs.unsentText = "" }
                 if (r.speech.isNotBlank() && !r.degraded) Speaker.speak(applicationContext, cid, r.speech, r.tts)
                 h.add("user" to t)
                 h.add("assistant" to r.speech)
@@ -725,7 +755,14 @@ class OverlayService : Service() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RelayClient.RelayException) {
-                said = e.message ?: "कुछ गड़बड़ हुई।"
+                val done = try { offlineInBubble(t, "Relay नहीं मिला") } catch (x: CancellationException) { throw x } catch (x: Exception) { false }
+                if (done) {
+                    // the command worked; if the relay itself complained about something the person must fix (token, URL), still say so
+                    said = "ℹ relay: " + (e.message ?: "त्रुटि")
+                } else {
+                    keepUnsent(cid, t)
+                    said = e.message ?: "कुछ गड़बड़ हुई।"
+                }
             } catch (e: Exception) {
                 said = "कुछ गड़बड़ हुई, थोड़ी देर बाद कोशिश कीजिए।"
             } finally {
@@ -735,6 +772,16 @@ class OverlayService : Service() {
             }
             scheduleCollapse()
         }
+    }
+
+    /** Phone-only command from the bubble (shared rules in [OfflineRun]); the confirm question uses the bubble's own yes/no. */
+    private suspend fun offlineInBubble(t: String, why: String): Boolean =
+        OfflineRun.run(applicationContext, t, character.id, why, ask = { decide(it) }, say = { results.add(it) })
+
+    /** Keep the message that got no answer, so the in-app 🎛 कमांड > 📮 can send it again. */
+    private fun keepUnsent(charId: String, text: String) {
+        prefs.unsentChar = charId
+        prefs.unsentText = text.take(500)
     }
 
     override fun onDestroy() {

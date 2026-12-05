@@ -152,6 +152,18 @@ fun SecurityCenterScreen(vm: ChatViewModel, onClose: () -> Unit) {
                             Text(s.optString("hint"), color = t.fg, fontSize = 13.sp)
                             val bad = s.optInt("unauthorized_last_15min")
                             Text("पिछले 15 मिनट में गलत token की कोशिशें: $bad" + if (bad >= 5) " ⚠ कोई अंदाज़ा लगा रहा हो सकता है — token बदल दीजिए" else "", color = if (bad >= 5) t.error else t.dim, fontSize = 12.sp)
+                            val ka = s.optJSONObject("keepalive")
+                            val kaBad = ka != null && ka.optBoolean("enabled") && ka.optInt("consecutive_fail") >= 3
+                            Text(
+                                when {
+                                    ka == null -> "🔔 relay जगा रखना: यह relay पुराना है, जानकारी नहीं देता।"
+                                    !ka.optBoolean("enabled") -> "🔔 relay जगा रखना: बंद है (Render पर KEEPALIVE_SECONDS देखिए)।"
+                                    else -> "🔔 relay जगा रखना: चालू, हर ${ka.optInt("interval_s")} सेकंड, घंटे: ${ka.optString("hours")}" +
+                                        (if (ka.optLong("last_ok_ago_s", -1L) >= 0L) " · आख़िरी सफल पिंग ${ka.optLong("last_ok_ago_s")} सेकंड पहले" else " · अभी तक कोई पिंग सफल नहीं") +
+                                        (if (kaBad) " ⚠ लगातार ${ka.optInt("consecutive_fail")} बार फ़ेल" else "")
+                                },
+                                color = if (kaBad) t.error else t.dim, fontSize = 12.sp,
+                            )
                         }
                     }
                     Text("‘पहुँच हटाना’ = Render पर APP_TOKEN बदलना; उसके बाद पुराने token वाली हर चीज़ बंद। API कुंजियाँ सिर्फ़ Render पर रहती हैं, ऐप में कभी नहीं।", color = t.dim, fontSize = 11.sp)

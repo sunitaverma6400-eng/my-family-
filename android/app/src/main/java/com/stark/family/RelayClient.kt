@@ -49,6 +49,28 @@ class RelayClient {
     /** For memory search: one short attempt, no waiting for a sleeping server. */
     private val quick by lazy { http.newBuilder().callTimeout(6, TimeUnit.SECONDS).build() }
 
+    private val healthClient by lazy { http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build() }
+
+    /**
+     * M21c: one short, token-free check that the relay answers at all (GET /health). A sleeping free-tier Render does not answer
+     * within 5 seconds, and Wi-Fi without internet does not either: that is exactly what this is for. A healthy relay answers in
+     * well under a second. The request also nudges a sleeping Render to start waking.
+     */
+    suspend fun reachable(base: String): Boolean {
+        val req = try {
+            Request.Builder().url(base.trim().trimEnd('/') + "/health").get().build()
+        } catch (e: IllegalArgumentException) {
+            return false
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                healthClient.newCall(req).execute().use { it.code == 200 }
+            } catch (e: Exception) {
+                false
+            }
+        }
+    }
+
     /** Vectors for texts via the relay, or null on any problem (the phone then simply searches by keywords). */
     suspend fun embedQuick(base: String, token: String, texts: List<String>, priority: Int): List<FloatArray>? {
         val body = JSONObject().put("texts", JSONArray(texts)).put("priority", priority)

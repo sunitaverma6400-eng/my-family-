@@ -17,6 +17,7 @@ import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
+import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -198,19 +199,30 @@ object Tools {
         "इंस्टाग्राम" to "instagram",
     )
 
+    private val ALIASES_N: Map<String, String> = ALIASES.mapKeys { Normalizer.normalize(it.key, Normalizer.Form.NFC) }
+
     private fun norm(s: String) = s.lowercase().filter { !it.isWhitespace() && it != '-' && it != '.' && it != '_' }
 
-    fun openApp(ctx: Context, asked: String): ToolResult {
+    /** One installed launcher app that matches a spoken/typed name. exact = the whole name matched, not just "contains". */
+    data class AppHit(val label: String, val pkg: String, val exact: Boolean)
+
+    fun findApp(ctx: Context, asked: String): AppHit? {
         val pm = ctx.packageManager
-        val q = norm(ALIASES[asked.trim()] ?: asked)
+        val key = Normalizer.normalize(asked.trim(), Normalizer.Form.NFC)
+        val q = norm(ALIASES_N[key] ?: asked)
+        if (q.isEmpty()) return null
         val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .map { it.loadLabel(pm).toString() to it.activityInfo.packageName }
-        val hit = apps.firstOrNull { norm(it.first) == q }
-            ?: apps.filter { norm(it.first).contains(q) }.minByOrNull { it.first.length }
-            ?: apps.firstOrNull { it.second.lowercase().contains(q) }
-            ?: return ToolResult(false, "'$asked' नाम का ऐप नहीं मिला।")
-        val i = pm.getLaunchIntentForPackage(hit.second) ?: return ToolResult(false, "${hit.first} खोला नहीं जा सका।")
-        return if (launch(ctx, i)) ToolResult(true, "${hit.first} खोल दिया।") else ToolResult(false, "${hit.first} खुला नहीं।")
+        apps.firstOrNull { norm(it.first) == q }?.let { return AppHit(it.first, it.second, true) }
+        apps.filter { norm(it.first).contains(q) }.minByOrNull { it.first.length }?.let { return AppHit(it.first, it.second, false) }
+        apps.firstOrNull { it.second.lowercase().contains(q) }?.let { return AppHit(it.first, it.second, false) }
+        return null
+    }
+
+    fun openApp(ctx: Context, asked: String): ToolResult {
+        val hit = findApp(ctx, asked) ?: return ToolResult(false, "'$asked' नाम का ऐप नहीं मिला।")
+        val i = ctx.packageManager.getLaunchIntentForPackage(hit.pkg) ?: return ToolResult(false, "${hit.label} खोला नहीं जा सका।")
+        return if (launch(ctx, i)) ToolResult(true, "${hit.label} खोल दिया।") else ToolResult(false, "${hit.label} खुला नहीं।")
     }
 
     private fun torch(ctx: Context, on: Boolean): ToolResult = try {

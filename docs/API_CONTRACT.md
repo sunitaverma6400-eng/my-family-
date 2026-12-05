@@ -1,11 +1,11 @@
-# Stark Family — app ↔ relay contract (API v1, relay m20a)
+# Stark Family — app ↔ relay contract (API v1, relay m21d)
 
 ## Headers the app sends on every request (RelayClient interceptor)
 | Header | Example | Meaning |
 |---|---|---|
 | `X-App-Token` | secret | auth (unchanged) |
 | `X-App-Version` | `1.8.0` | app versionName |
-| `X-App-Version-Code` | `20` | app versionCode |
+| `X-App-Version-Code` | `27` | app versionCode |
 | `X-Api-Version` | `1` | contract version the app speaks |
 
 Old apps send none of the last three: the relay answers normally and reports `compat.status = "unknown"`.

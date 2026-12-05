@@ -1,5 +1,94 @@
 # Changelog
 
+## M21d — Relay stays awake on Render, and the rest of the number/time phrases (app 1.12.3 / code 27; relay m21d)
+
+**This release changes the relay too:** after the push, Render redeploys it by itself (see `docs/KEEPALIVE.md`).
+
+### Relay (tested here: 324 tests pass, 13 of them new)
+1. **Keep-awake pings** (`relay/keepalive.py`): once the relay is running it pings its own public `/health` every 60 seconds, so Render's 15-minute idle spin-down never happens and the first message after a quiet night is answered at once instead of after about a minute. Settings (all optional): `KEEPALIVE_SECONDS`, `KEEPALIVE_HOURS` (e.g. `7-23`), `KEEPALIVE_TZ_MINUTES`, `KEEPALIVE_URL`. Not started in tests or local runs.
+2. The pings carry a `X-Keepalive` header and are left out of `/metrics`, so the request counts and latency numbers stay real.
+3. `/security/status` now includes a `keepalive` block (on or off, interval, hours, pings sent/ok/failed, seconds since the last good one).
+4. Relay version m20a to m21d.
+
+### App (Kotlin NOT compiled or run here: needs the GitHub Actions build + a phone)
+5. Security Center shows the keep-awake state: `🔔 relay जगा रखना: चालू, हर 60 सेकंड … आख़िरी सफल पिंग N सेकंड पहले`, in red after 3 failures in a row. An older relay shows "यह relay पुराना है".
+6. **Number words now cover 1 to 99** in Hindi (all of इक्कीस to निन्यानवे, with common spellings) and English ("thirty seven minutes", "forty-five seconds").
+7. **More time phrases:** "seven thirty", "six forty five pm", "half past seven", "quarter past six", "quarter to eight", "seven o'clock", "सात बजकर तीस मिनट", "सात बजने में दस मिनट" (= 6:50). An alarm time without am/pm or a time of day is still never guessed: it asks first.
+8. Checked with the Java port (`tools/offline_check/`): 124 phrases, all behave as intended.
+
+### Check on the phone
+1. After deploying, Render Logs shows `STARTUP keepalive every 60s, hours=always`.
+2. Security Center: the 🔔 line says "चालू", and "आख़िरी सफल पिंग" stays under about 70 seconds. Wait 20 minutes with the app closed, then send "नमस्ते": the answer should come in a few seconds, not a minute.
+3. "सैंतालीस मिनट का टाइमर" = 47 minutes. "सात बजकर तीस मिनट पर अलार्म" asks to confirm 07:30. "alarm half past seven pm" sets 19:30 without asking.
+
+### Limits (said honestly)
+- **750 free hours per Render workspace:** one relay awake all month fits (about 744); a second free service awake all month does not, and Render then suspends all free services until the next month. In that case set `KEEPALIVE_HOURS=7-23`. Details and all settings: `docs/KEEPALIVE.md`.
+- Render may restart a free service at any time; the pings resume by themselves, but one message right then can still wait a little.
+- That a request from the service to its own public address counts as inbound traffic is how Render's edge normally works, but I could not test it against the real Render from here. The Security Center line and a 20-minute idle test show whether it works for you.
+- Kotlin unverified, as before.
+
+## M21c — The three limits M21b left open (app 1.12.2 / code 26; relay unchanged at m20a)
+
+Same method as M21b: the parsing rules are checked with the Java port (`tools/offline_check/`, now 99 phrases, all behave as intended); relay tests unchanged and passing.
+
+### Implemented, NOT compiled or run here (no Android SDK): needs the GitHub Actions build + a phone
+1. **The long wait with Wi-Fi but no internet, or with a sleeping Render, is gone for phone-only commands.** Before sending, a message that is a timer/alarm/torch/DND/open-app command (or any message while Android calls the network "limited") first does ONE short check of the relay: `GET /health`, 5 seconds at most (`RelayClient.reachable`). If the relay answers, nothing changes: the message goes to the AI as always. If it does not, the command is done on the phone at once. (Before: up to ~40 s on a sleeping Render and up to ~2 minutes on Wi-Fi without internet, because each retry also waited out a 20 s connect timeout.) The check also nudges a sleeping Render to start waking.
+2. **Messages that are not phone-only commands** ("मौसम कैसा है") on Wi-Fi without internet are now kept as 📮 unsent within 5 seconds instead of retrying for minutes. On a normal network with a sleeping Render they still wait for it to wake, which is the point of that wait (see limits).
+3. **The floating bubble now has the same offline fallback** as the in-app chat. Both use one shared runner (`OfflineRun.kt`), so kill switch, confirm question, app-must-exist and no-guessing rules cannot drift apart. The bubble also keeps an unanswered message as unsent, clears it after a good answer, and shows the relay's own complaint (wrong token/URL) when a command worked offline.
+4. **Number words are understood** right before a time unit or बजे/am/pm: "पाँच मिनट का टाइमर", "सुबह छह बजे का अलार्म", "five minute timer", "twenty five minutes", "a minute". Also डेढ़, ढाई, सवा, पौन, आधा/आधे, साढ़े N, पौने N for durations ("साढ़े तीन घंटे का टाइमर" = 3 h 30 min) and for clock times ("साढ़े पाँच बजे" = 5:30, "पौने आठ बजे" = 7:45). Words like "दो" and "एक" are turned into digits ONLY there, so "जगा दो", "खोल दो", "बंद कर दो" still mean what they always meant.
+5. `Net.kt` now has three states (NONE / LIMITED / OK), used by 1 to 3.
+
+### Check on the phone
+1. Airplane mode, chat: "पाँच मिनट का टाइमर" → timer within a second or two.
+2. Wi-Fi connected to a router with no internet: "5 मिनट का टाइमर" → done within about 5 seconds. "मौसम कैसा है" → under 📮 within about 5 seconds.
+3. Stop the relay (or let Render sleep), mobile data on: "टॉर्च जलाओ" → torch on within about 5 seconds; then "आज का दिन कैसा रहेगा" still waits for Render to wake and gets an AI answer.
+4. Relay healthy: "5 मिनट का टाइमर" still goes through the AI as before (maybe about half a second slower for the check).
+5. Floating bubble, airplane mode: "टॉर्च जलाओ" works, and the confirm question for "कल 6 बजे का अलार्म" appears in the bubble.
+6. "साढ़े पाँच बजे का अलार्म" asks to confirm 05:30; "सुबह साढ़े पाँच बजे जगा दो" does not ask. "डेढ़ घंटे का टाइमर" = 90 minutes.
+7. "जगा दो", "टॉर्च बंद कर दो", "यूट्यूब खोल दो" still behave normally.
+
+### Limits that remain (said honestly)
+- A normal network with a sleeping Render: a message that is NOT a phone-only command still waits about 40 to 60 seconds, because the AI cannot answer until Render has woken up. That wait is correct, it cannot be removed.
+- If a healthy relay takes more than 5 seconds to answer `/health`, a phone-only command runs on the phone instead of through the AI. That is harmless (the result is the same), only the AI's reply is skipped.
+- Only the forms listed above are understood ("seven thirty" in words, "सैंतालीस" and similar are not). Anything not understood is never guessed: it is kept as unsent.
+- The Kotlin itself is unverified; the Java port uses the JVM's regex engine, Android's is close but not identical.
+
+## M21b — Fixes to the M21a offline fallback (app 1.12.1 / code 25; relay unchanged at m20a)
+
+Found by reading M21a line by line (code, wiring, and what the relay client really does when the network is gone), then checking the parsing rules with a Java port of `OfflineIntent.kt` (`tools/offline_check/`, 59 phrases, all behave as intended). The relay's 311 tests still pass.
+
+### Implemented, NOT compiled or run here (no Android SDK): needs the GitHub Actions build + a phone
+1. **Airplane mode waited about 41 seconds before the offline command ran.** `RelayClient` retries 5 times with growing waits (so a sleeping Render can wake up), and only then throws; M21a only tried the offline commands after that. New `Net.kt`: if Android says there is no network at all, the message goes straight to the phone-only commands, no waiting. If it is not an offline command, it is kept as 📮 unsent at once.
+2. **"टॉर्च मत जलाओ" turned the torch ON.** Any message with a negation (मत, नहीं, don't, never, not, no) is now never acted on.
+3. **Questions were treated as commands** ("टॉर्च कैसे जलाते हैं?" turned it on). Messages with a question word or "?" are now never acted on.
+4. **Two requests in one message: only the first was done, silently** ("टॉर्च जलाओ और 5 मिनट का टाइमर" set only the timer). Now nothing is done and the message is kept as unsent.
+5. **"30 सैकंड" was counted as 30 hours** (the unit check did not know that spelling). Fixed; also accepted now: मिनिट, घण्टे/घण्टा, सेकण्ड.
+6. **A full stop on the end broke "open app"** ("यूट्यूब खोलो।", "open youtube."). A trailing । . ! , ; : is now ignored.
+7. **Nukta typed two ways** (ड़ as one character or as ड + ़) now means the same thing: text and patterns are Unicode-normalised the same way. Same for the app-name aliases.
+8. **Word boundaries:** the old `\b` treats Devanagari differently on a JVM and on Android, so "मत" would have been found on one and missed on the other. Replaced by explicit lookarounds that mean the same everywhere.
+9. **"am"/"pm" matched the start of a word** ("6 amazing"), and a 3-digit number could be read as an hour ("1234"). Fixed.
+10. **Open-app guessing.** "ok चलाओ" could open Facebook (a loose "contains" match). Now: at most 3 words; filler words (ऐप, मेरा, का…) dropped; "इसे/यह/कुछ" refused; the app must really exist on the phone, else the message is kept as unsent; a loose match asks first, with the real app name. "चालू करो" no longer means "open" (it means turn on).
+11. **"on" and "off" together, or neither, is not acted on** (torch, do-not-disturb).
+12. **Kill switch on:** it now says "⛔ kill switch चालू है: कोई क्रिया नहीं हुई" (before, silence).
+13. **A wrong token or URL was hidden** when an offline command happened to work. The relay's complaint is now shown too ("ℹ relay: …").
+14. **Haptic:** a command that worked offline gives the "ok" feedback, not the "error" one.
+
+### Known limits (not fixed, said honestly)
+- **Wi-Fi connected but no internet, or Render asleep/down:** Android still reports a network, so the ~41 s wait stays before the offline commands run. That wait is what lets a sleeping free-tier Render wake up, so it cannot simply be cut. Only "no network at all" is instant.
+- **The floating bubble** (`OverlayService`) has no offline fallback; only the in-app chat and in-app voice (everything through `ChatViewModel.send`) do.
+- Number **words** ("पाँच मिनट") are not understood, only digits (Hindi digits too). Speech-to-text normally gives digits.
+- The Kotlin itself is unverified. The Java port uses the JVM's regex engine, Android's is close but not identical, so the phone test below still matters.
+
+### Check on the phone
+1. Airplane mode, chat: "5 मिनट का टाइमर" → "📴 इंटरनेट बंद है…" and the clock gets a 5-minute timer within a second or two.
+2. Airplane mode: "मौसम कैसा है" → at once "✗ इंटरनेट बंद है…" and it appears under 📮 अधूरा संदेश.
+3. "टॉर्च मत जलाओ" and "टॉर्च जलाओ और 5 मिनट का टाइमर": nothing runs, both kept as unsent.
+4. "30 सैकंड का टाइमर": 30 seconds (not 30 hours). "टॉर्च जलाओ।" and "यूट्यूब खोलो।" work.
+5. "कल 6 बजे का अलार्म": asks to confirm 06:00. "सुबह 6 बजे का अलार्म": no question.
+6. "गाना चलाओ": no app opens, kept as unsent.
+7. ⛔ kill switch on, then "टॉर्च जलाओ" offline: the kill-switch line, nothing happens.
+8. Wi-Fi on but relay stopped on Render: after about 40 s the command still works (the known wait).
+
 ## M21a — Offline fallback, no AI needed (app 1.12.0 / code 24; relay unchanged at m20a)
 
 ### Implemented, NOT compiled or run here (no Android SDK): needs the GitHub Actions build + a phone

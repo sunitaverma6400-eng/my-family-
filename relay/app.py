@@ -26,6 +26,7 @@ import research as researchmod
 import rules as rulesmod
 import memorykit
 import contract
+import keepalive as keepalivemod
 import orchestrator as orch
 import security
 import toolpolicy
@@ -37,6 +38,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("relay")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+KEEPALIVE = None  # set at the bottom of this file when the keep-awake pings are on
 VERSION = contract.RELAY_VERSION  # shown at /health and /version: confirms which relay code is actually running
 
 
@@ -60,7 +62,7 @@ def create_app(router=None, personas=None, token=None, token_next=None, metrics_
     @app.after_request
     def _record(resp):
         t0 = request.environ.get("stark.t0")
-        if t0 is not None:
+        if t0 is not None and request.headers.get("X-Keepalive") != "1":  # the relay's own keep-awake pings are not real traffic
             route = request.url_rule.rule if request.url_rule is not None else "(unknown)"
             metrics.record(route, resp.status_code, (time.perf_counter() - t0) * 1000)
         return resp
@@ -103,8 +105,9 @@ def create_app(router=None, personas=None, token=None, token_next=None, metrics_
             hint = "ऐप नए token पर है। अब Render पर APP_TOKEN को यही नया मान दीजिए और APP_TOKEN_NEXT हटा दीजिए।"
         else:
             hint = "नया token Render पर तैयार है (APP_TOKEN_NEXT)। ऐप में वही नया token डालिए, फिर यहाँ दोबारा देखिए।"
+        ka = KEEPALIVE.status() if KEEPALIVE is not None else {"enabled": False}
         return jsonify(token_slot=slot, rotation_in_progress=bool(tokens.next), hint=hint,
-                       unauthorized_last_15min=snap["last_15min"]["unauthorized"], uptime_s=snap["uptime_s"])
+                       unauthorized_last_15min=snap["last_15min"]["unauthorized"], uptime_s=snap["uptime_s"], keepalive=ka)
 
     @app.get("/metrics")
     def metrics_view():
@@ -648,3 +651,8 @@ def startup_report(app_obj):
 
 app = create_app()
 startup_report(app)
+
+# M21d: keep the free Render service awake (it pings its own public /health). Not started in tests or local runs: no RENDER_EXTERNAL_URL there.
+KEEPALIVE = keepalivemod.from_env()
+if KEEPALIVE is not None and KEEPALIVE.start():
+    log.info("STARTUP keepalive every %ss, hours=%s", KEEPALIVE.interval, KEEPALIVE.status()["hours"])
