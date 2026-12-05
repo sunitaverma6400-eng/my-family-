@@ -19,13 +19,13 @@ data class Character(val id: String, val name: String, val accent: Color, val ac
 
 object Characters {
     val JARVIS = Character("jarvis", "Jarvis", Color(0xFF2BB8FF), Color(0xFF8FE3FF))
-    val FRIDAY = Character("friday", "Friday", Color(0xFFFF9A3C), Color(0xFFFFD7A8))
-    val EDITH = Character("edith", "Edith", Color(0xFF7FD0FF), Color(0xFFFF5D5D))
-    val VISION = Character("vision", "Vision", Color(0xFFD7344F), Color(0xFFF2C14E))
-    val ULTRON = Character("ultron", "Ultron", Color(0xFFC0392B), Color(0xFF9AA3AD))
-    val DUME = Character("dume", "Dum-E", Color(0xFFFFC21A), Color(0xFFFF8A00))
-    val U = Character("u", "U", Color(0xFFFFB347), Color(0xFFFFE08A))
-    val KAREN = Character("karen", "Karen", Color(0xFFE8505B), Color(0xFFFFFFFF))
+    val FRIDAY = Character("friday", "Friday", Color(0xFF19E3D0), Color(0xFF9DFFF3))
+    val EDITH = Character("edith", "Edith", Color(0xFFDDE6F0), Color(0xFF6FD3FF))
+    val VISION = Character("vision", "Vision", Color(0xFFA56BFF), Color(0xFFE0C7FF))
+    val ULTRON = Character("ultron", "Ultron", Color(0xFFFF2A2A), Color(0xFFFF8A80))
+    val DUME = Character("dume", "Dum-E", Color(0xFFFFB300), Color(0xFFFFE082))
+    val U = Character("u", "U", Color(0xFF34E66B), Color(0xFFB6FFC9))
+    val KAREN = Character("karen", "Karen", Color(0xFFFF3FA4), Color(0xFFFFB3DC))
     val all = listOf(JARVIS, FRIDAY, EDITH, VISION, ULTRON, DUME, U, KAREN)
     fun byId(id: String): Character = all.firstOrNull { it.id == id } ?: JARVIS
 }
@@ -52,7 +52,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var showSkills by mutableStateOf(false)
     var showRules by mutableStateOf(false)
     /** The Tower is the home screen (if I have not turned that off and the relay is already set up). */
-    var showHouse by mutableStateOf(prefs.towerHome && prefs.relayUrl.isNotBlank() && prefs.token.isNotBlank())
+    var showHouse by mutableStateOf(false)
+    /** M22: the main dashboard is the home screen (same condition the Tower used to have). Back from the chat returns to it. */
+    val dashEnabled: Boolean = prefs.towerHome
+    var showDash by mutableStateOf(prefs.towerHome && prefs.relayUrl.isNotBlank() && prefs.token.isNotBlank())
+    /** M22: a character's own home page is open (its id), or null. */
+    var showChar by mutableStateOf<String?>(null)
+    /** M22: a starter sentence for the chat box (tiles on a character page); the chat takes it once and clears it. */
+    var draft by mutableStateOf("")
     var showTheme by mutableStateOf(false)
     var showRoom by mutableStateOf(false)
     /** M18: the Command Center dashboard. */

@@ -1,17 +1,17 @@
 {
   "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
   "id": "vision",
-  "title": "Vision · लाल, सुनहरा, हरा",
+  "title": "Vision · जामुनी क्रिस्टल",
   "palette": {
-    "accent": "#EE5A72",
-    "accent2": "#F2C14E",
-    "bg": "#0A0407",
-    "bg2": "#1B0A12",
-    "card": "#1A0C12",
-    "fg": "#FBEFEA",
-    "dim": "#C9A8A0",
+    "accent": "#A56BFF",
+    "accent2": "#E0C7FF",
+    "bg": "#07030F",
+    "bg2": "#1B0A33",
+    "card": "#140826",
+    "fg": "#F3EBFF",
+    "dim": "#B7A3D6",
     "error": "#FF7A7A",
-    "outline": "#5A2A36"
+    "outline": "#4D2A86"
   },
   "type": {
     "family": "serif",

@@ -75,7 +75,13 @@ fun Avatar(c: Character, avatarSize: Dp, active0: Boolean, spot: Spot = Spot.LIS
     when (look.mode) {
         LookMode.STYLIZED -> StylizedAvatar(c, avatarSize, active0, speed)
         LookMode.HOLOGRAM -> HoloAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, spot == Spot.MAIN, speed)
-        LookMode.REALISTIC -> RealAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, look.lod, spot == Spot.MAIN, speed)
+        LookMode.REALISTIC ->
+            // M22: your own .glb on the GPU (Filament) in the main spot; otherwise (or if it cannot start) the built-in software 3D
+            if (spot == Spot.MAIN && FilamentGate.canUse(ctx, c.id, look.tier)) {
+                FilamentAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, look.lod, true, speed)
+            } else {
+                RealAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, look.lod, spot == Spot.MAIN, speed)
+            }
     }
 }
 

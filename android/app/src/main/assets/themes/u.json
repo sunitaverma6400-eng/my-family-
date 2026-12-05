@@ -1,17 +1,17 @@
 {
   "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
   "id": "u",
-  "title": "U · छोटा मददगार",
+  "title": "U · हरा साथी",
   "palette": {
-    "accent": "#FFB347",
-    "accent2": "#FFE08A",
-    "bg": "#0B0700",
-    "bg2": "#1E1400",
-    "card": "#1B1300",
-    "fg": "#FFF6DD",
-    "dim": "#D0B47A",
+    "accent": "#34E66B",
+    "accent2": "#B6FFC9",
+    "bg": "#010A04",
+    "bg2": "#052A12",
+    "card": "#07200F",
+    "fg": "#EAFFF0",
+    "dim": "#8FC29D",
     "error": "#FF7A5A",
-    "outline": "#5C4515"
+    "outline": "#14702F"
   },
   "type": {
     "family": "mono",

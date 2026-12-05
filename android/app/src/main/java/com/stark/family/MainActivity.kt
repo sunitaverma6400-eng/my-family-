@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.animation.core.RepeatMode
@@ -86,11 +87,13 @@ class MainActivity : ComponentActivity() {
         if (need.isNotEmpty()) permLauncher.launch(need.toTypedArray())
         setContent {
             // the whole app wears the active character's look; the Family Room wears the neutral living-room look (speaker highlighted)
+            var splash by remember { mutableStateOf(!SplashState.shown) }
             val roomLook = vm.showRoom && !vm.showTheme
             val speaker = if (roomLook && Room.current.isNotBlank()) Characters.byId(Room.current) else null
             val body: @Composable () -> Unit = {
               StarkBackdrop {
-                if (vm.showSetup) SetupScreen(vm.character) { vm.showSetup = false }
+                if (splash) SplashScreen { SplashState.shown = true; splash = false }
+                else if (vm.showSetup) SetupScreen(vm.character) { vm.showSetup = false }
                 else if (vm.showAssist) AssistSettingsScreen(vm.character) { vm.showAssist = false }
                 else if (vm.showMemory) MemoryScreen(vm.character) { vm.showMemory = false }
                 else if (vm.showActivity) ActivityScreen(vm.character) { vm.showActivity = false }
@@ -107,6 +110,8 @@ class MainActivity : ComponentActivity() {
                     onTheme = { vm.showTheme = true },
                     onClose = { vm.showHouse = false },
                 )
+                else if (vm.showChar != null) CharacterHomeScreen(vm, vm.showChar ?: "jarvis")
+                else if (vm.showDash) DashboardScreen(vm, onBubble = { toggleBubble() })
                 else ChatScreen(vm, onBubble = { toggleBubble() })
                 vm.confirm?.let { c ->
                     AlertDialog(
@@ -186,14 +191,30 @@ fun ChatScreen(vm: ChatViewModel, onBubble: () -> Unit) {
     LaunchedEffect(msgs.size, vm.busy) {
         if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.lastIndex)
     }
+    // M22: a tile on a character's home page leaves a starter sentence here (you press send)
+    LaunchedEffect(vm.draft) {
+        if (vm.draft.isNotBlank()) {
+            input = vm.draft
+            vm.draft = ""
+        }
+    }
+    // M22: back from the chat goes to the dashboard (when it is the home screen)
+    BackHandler(enabled = vm.dashEnabled) { vm.showDash = true }
 
     Column(Modifier.fillMaxSize()) {
-        Text(
-            "स्टार्क परिवार", color = ch.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 2.dp),
-        )
+        Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.depth3D(1.4f)) { Avatar(ch, 44.dp, vm.busy) }
+            Column(Modifier.padding(start = 10.dp)) {
+                Text("स्टार्क परिवार", color = ch.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    "● " + (if (vm.killed) "रुका (⛔)" else if (vm.busy) "${ch.name} सोच रहा है…" else "${ch.name} ऑनलाइन"),
+                    color = if (vm.killed) Color(0xFFFF8A80) else ch.accent2, fontSize = 12.sp, maxLines = 1,
+                )
+            }
+        }
         // Six equal-width buttons on their own row: they can never squeeze the title into a tall column again.
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            HeaderBtn("🏠", ch.accent2) { vm.showDash = true }
             HeaderBtn(if (OverlayService.running) "🫧 बंद" else "🫧 बबल", ch.accent2, 13.sp, onBubble)
             HeaderBtn("📚", ch.accent2) { vm.showMemory = true }
             HeaderBtn("📋", ch.accent2) { vm.showActivity = true }

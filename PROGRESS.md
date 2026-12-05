@@ -34,6 +34,7 @@
 | 19 | Blueprint M19: नए triggers (चार्जर/नेटवर्क), rule पॉज़ + 🧪 परखो + जोखिम/अनुमतियाँ, background health, relay idempotency | 🟡 m19a: relay tested (298 tests); Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md |
 | 21 | Offline fallback (timer/alarm/torch/DND/open app) without AI when relay is unreachable | 🟡 m21a: Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md |
 | 20 | Blueprint M20: Security Center, token rotation, metrics, crash log, unsent keeper, release signing path (local AI model NOT included) | 🟡 m20a: relay tested (311 tests); Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md, docs/RELEASE.md |
+| 22 | नया UI: Splash, Dashboard, हर किरदार का home page, तस्वीरों वाले रंग, Command Center के आँकड़े, Filament GPU 3D | 🟡 m22a: Android compile + फ़ोन परीक्षा बाक़ी; 3D मॉडल (.glb) आप लाएँगे — CHANGELOG.md |
 
 ## M5 में क्या है / क्या नहीं (ईमानदारी से)
 - है: Accessibility से स्क्रीन पढ़ना (node tree), टैप/लंबा दबाना/स्क्रॉल/स्वाइप/टाइप/Enter/Back/Home/Recents/ऐप खोलना, हर क़दम के बाद जाँच (verify), एक बार दूसरा तरीक़ा, फिर आपसे पूछना, लूप की पहचान, 30 क़दम और 5 मिनट की सीमा, ⏹ STOP, स्क्रीन छूने पर ठहरना, छूने वाली चीज़ की रंगीन रूपरेखा, 📋 गतिविधि लॉग (हर क़दम), संवेदनशील ऐप पर रोक, पासवर्ड-फ़ील्ड/OTP/कार्ड की छँटाई, "कुछ बदलने से पहले पूछना", Ultron सिर्फ़ Observer, notification में "⏹ काम रोको"।

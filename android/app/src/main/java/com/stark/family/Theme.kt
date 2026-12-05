@@ -296,7 +296,9 @@ fun StarkBackdrop(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bg, t.bg2)))) {
         if (t.effects) {
             if (Build.VERSION.SDK_INT >= 33) AgslLayer(t) else CanvasLayer(t)
+            DepthBackdrop(t.accent, t.accent2, t.reduceMotion)   // M22b/c: tilt parallax layers behind EVERY screen
         }
+        TiltEffect(t.effects && !t.reduceMotion)
         content()
     }
 }
@@ -355,7 +357,8 @@ private fun CanvasLayer(t: ThemeTokens) {
 /** A dark glass panel with a thin glowing edge (and, for HUD-style themes, small corner brackets). */
 fun Modifier.glass(t: ThemeTokens, extra: Int = 0): Modifier {
     val shape = t.shape(extra)
-    var m = this.clip(shape).background(t.card.copy(alpha = 0.84f))
+    // M22c: every glass card on every screen gets a mild real-perspective tilt (Dashboard/Character tiles add more on top)
+    var m = this.depth3D(0.4f).clip(shape).background(t.card.copy(alpha = 0.84f))
     if (t.border > 0f) m = m.border(t.border.dp, Brush.linearGradient(listOf(t.accent.copy(alpha = 0.9f), t.accent2.copy(alpha = 0.25f))), shape)
     if (t.hudLines) {
         m = m.drawBehind {

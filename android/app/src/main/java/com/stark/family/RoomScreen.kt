@@ -119,6 +119,12 @@ fun RoomScreen(vm: ChatViewModel, onClose: () -> Unit) {
                     ) { Text(Room.modeLabel(m), color = ch.accent, fontSize = 13.sp) }
                 }
             }
+            if (mode != "chat" || Room.scene == null) {
+                val tk = LocalStarkTheme.current
+                val who = if (Room.running && Room.current.isNotBlank()) Characters.byId(Room.current) else ch
+                val calm = tk.reduceMotion || !tk.effects
+                HoloColumn(who.accent, who.accent2, calm, 170.dp) { Emblem(who.id, 90.dp, who.accent, who.accent2, calm) }
+            }
             if (Room.summary.isNotBlank()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(CARD)

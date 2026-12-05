@@ -133,6 +133,10 @@ fun CommandCenterScreen(vm: ChatViewModel, onClose: () -> Unit) {
                 r?.first != null, t.accent, t.error,
             )
             Chip(if (vm.killed) "⛔ kill switch चालू" else "✅ चल रहा", vm.killed, t.error, t.dim)
+            val fil = FilamentGate.status(ctx)
+            Box(Modifier.clickable { if (FilamentGate.guarded(ctx)) { FilamentGate.reset(ctx); tick++ } }) {
+                Chip(fil, FilamentGate.guarded(ctx), t.error, t.dim)
+            }
             // which brain is answering: there is no on-device model, so offline means "no answers, nothing lost"
             val offline = net == "ऑफ़लाइन" || relay?.first == null && relay != null
             Chip(if (offline) "📴 ऑफ़लाइन: जवाब नहीं आएँगे, संदेश सुरक्षित" else "☁ क्लाउड (आपका relay)", offline, t.error, t.dim)
@@ -145,8 +149,53 @@ fun CommandCenterScreen(vm: ChatViewModel, onClose: () -> Unit) {
             // centre: the avatar and its state
             item {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    CoreRing(vm.character.name, avatarState, if (vm.killed) t.error else vm.character.accent, micOn, t.reduceMotion)
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                        val wc = if (vm.killed) t.error else vm.character.accent
+                        WaveBars(wc, micOn, t.reduceMotion || !t.effects, Modifier.weight(1f).height(56.dp))
+                        CoreRing(vm.character.name, avatarState, wc, micOn, t.reduceMotion)
+                        WaveBars(wc, micOn, t.reduceMotion || !t.effects, Modifier.weight(1f).height(56.dp))
+                    }
                     Text(avatarState, color = t.dim, fontSize = 13.sp)
+                }
+            }
+            // M22: omni-core banner + live telemetry (every number here is real: this phone, this relay)
+            item {
+                Column(Modifier.fillMaxWidth().glass(t, -6).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "STARK INDUSTRIES AI · OMNI-CORE " + if (vm.killed) "रुका" else "सक्रिय",
+                        color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = t.fontFamily,
+                    )
+                    Meter("🔋 बैटरी", (if (battery < 0) 0 else battery) / 100f, if (battery < 0) "?" else "$battery%", t)
+                    val rt = Runtime.getRuntime()
+                    val usedMb = ((rt.totalMemory() - rt.freeMemory()) / 1_048_576L).toInt()
+                    val limitMb = ctx.getSystemService(android.app.ActivityManager::class.java).memoryClass
+                    Meter("🧠 ऐप की मेमोरी", if (limitMb > 0) usedMb.toFloat() / limitMb else 0f, "$usedMb / $limitMb MB", t)
+                    val ms = relay?.second ?: 0L
+                    Meter(
+                        "📡 relay जवाब", if (relay?.first == null) 0f else (1f - (ms / 3000f)).coerceIn(0.05f, 1f),
+                        if (relay == null) "जाँच…" else if (relay?.first == null) "नहीं मिला" else "$ms ms", t,
+                    )
+                    Row {
+                        Text("🌐 $net", color = t.dim, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text("⚙ $running काम · ✋ $approvals मंज़ूरी", color = t.dim, fontSize = 12.sp)
+                    }
+                }
+            }
+            // the eight agents as coloured tabs (tap = talk to that one)
+            item {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Characters.all.forEach { c ->
+                        val on = c.id == vm.character.id
+                        Column(
+                            Modifier.clip(RoundedCornerShape(10.dp)).border(if (on) 2.dp else 1.dp, c.accent.copy(alpha = if (on) 1f else 0.5f), RoundedCornerShape(10.dp))
+                                .background(if (on) c.accent.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent)
+                                .clickable { vm.select(c.id); onClose() }.padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(c.name, color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(if (on) "सक्रिय" else "—", color = t.dim, fontSize = 10.sp)
+                        }
+                    }
                 }
             }
             if (status.isNotBlank()) item { Text(status, color = t.accent2, fontSize = 13.sp) }

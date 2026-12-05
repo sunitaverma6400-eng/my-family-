@@ -1,17 +1,17 @@
 {
   "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
   "id": "edith",
-  "title": "Edith · बर्फ़ीला स्कैनर",
+  "title": "Edith · चाँदी सुरक्षा",
   "palette": {
-    "accent": "#7FD0FF",
-    "accent2": "#FF6B6B",
-    "bg": "#05090D",
-    "bg2": "#0B141C",
-    "card": "#0F1B25",
-    "fg": "#E8F1F7",
-    "dim": "#8CA3B3",
+    "accent": "#DDE6F0",
+    "accent2": "#6FD3FF",
+    "bg": "#050607",
+    "bg2": "#14181D",
+    "card": "#0E1217",
+    "fg": "#F4F8FC",
+    "dim": "#9AA7B4",
     "error": "#FF6B6B",
-    "outline": "#2A4256"
+    "outline": "#4A5663"
   },
   "type": {
     "family": "condensed",

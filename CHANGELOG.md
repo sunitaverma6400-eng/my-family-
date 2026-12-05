@@ -1,5 +1,116 @@
 # Changelog
 
+## M22f — Edith और Friday के असली मॉडल + animation: बोलते हुए और काम करते हुए (app 1.13.5 / code 33; relay m21d)
+
+**Kotlin यहाँ compile नहीं हुआ।** पहली जाँच GitHub Actions build, फिर फ़ोन। अगर `Filament3D.kt` की `a.instance.animator` वाली लाइन पर error आए, तो उसे `a.animator` कर दीजिए।
+
+- **Edith = `cyber_girl.glb`:** दो नक़ल (copy) और 15 × 2048px textures थे (27 MB)। अब एक कंकाल, textures 1024/512px JPEG, 13k त्रिभुज: **3.1 MB**। मूल `Idle2` को `Idle` बनाया (हिलना-डुलना) और दो नई animations बनाईं: **Talk** (सिर हिलाना/घुमाना, दाएँ हाथ से इशारे) और **Work** (दोनों हाथ आगे कीबोर्ड-ऊँचाई पर, सिर झुका, उँगलियाँ टैप)। हर pose का CPU-skinning से परीक्षण किया।
+- **Friday = `robot_girl_with_hair_wires.glb`:** 29 MB / 7.3 लाख त्रिभुज था। अब **2.6 MB / 93k त्रिभुज**: चेहरा 38k तक सरल, hair-wires की लड़ियाँ चुनकर 36k। यह सिर (bust) है, बिना हाथ-पाँव और बिना कंकाल का, इसलिए animation गर्दन के घुमाव और wires के लहराने की है: Idle, **Talk** (सिर हिलना + wires का झूमना), **Work** (सिर झुकाकर स्कैन करता सा घूमना)।
+- **ऐप:** `Filament3D.kt` अब animations नाम से चलाता है: आवाज़ आते ही Talk (रुकने के बाद 0.5 सेकंड बनी रहती है), वरना किरदार व्यस्त हो तो Work, वरना Idle। बिना animation वाले मॉडल पहले जैसे।
+- बाक़ी 6 किरदार अभी हॉलोग्राम-इंसान हैं (बिना animation)। पिछले मॉडल `tools/models_hologram/` में सुरक्षित। credits: `docs/MODEL_CREDITS.md`।
+
+### सीमाएँ (ईमानदारी से)
+- चेहरे में **होंठ/जबड़े की animation नहीं** (मॉडल में morph targets/jaw bone नहीं): "बोलना" = सिर, कंधे और हाथों की हरकत है, होंठ नहीं हिलते।
+- Friday के हाथ ही नहीं हैं, इसलिए "काम" = स्कैन/प्रोसेस जैसा सिर-झुकाव।
+- Friday के पारदर्शी hair-wires (alpha) कमज़ोर फ़ोन पर धीमे हो सकते हैं। धीमा लगे तो 🎨 में fps घटाइए या "कम हलचल"।
+
+### फ़ोन पर जाँचिए
+1. 🎨 > Realistic 3D: Edith और Friday असली मॉडल दिखें (रंग/textures सही)।
+2. चैट में किरदार से बुलवाइए (🔊 आवाज़): बोलते समय सिर/हाथ चलें; सोचते समय "Work" pose।
+3. अगर मॉडल बहुत बड़ा/छोटा/उल्टा दिखे तो बताइए (अनुमान: bounding-box की फ़िट)।
+
+## M22e — 8 hologram-insaan 3D मॉडल (app 1.13.4 / code 32; relay m21d)
+
+**Kotlin बदला नहीं, सिर्फ़ `.glb` बदले** (Filament पहले जैसा चलाता है)। फिर भी APK नया बनाइए।
+
+- `assets/models/` के 8 `.glb` अब **हॉलोग्राम इंसान** हैं: पारदर्शी चमकता शरीर (सिर, गर्दन, धड़, बाँहें, टाँगें), चमकती रेखाएँ, आँखें और सीने का core, पैरों के नीचे holo-platform। हर किरदार अपने रंग में: Ultron लाल (चौड़े कंधे + काँटों का ताज), Jarvis नीला (पीछे रिंग), Friday फ़िरोज़ी, Vision जामुनी (कोणीय/crystal), Karen गुलाबी (पंख), Edith चाँदी (ढाल), Dum-E/U बड़े सिर वाले छोटे रोबोट।
+- हर फ़ाइल ~0.4 MB (~20k त्रिभुज), पारदर्शी (alpha-blend) सामग्री।
+- पुराने प्रतीक-मॉडल `tools/models_symbols/` में सुरक्षित। दोनों `tools/gen_*.py` से दोबारा बनते हैं।
+- **सीमा (ईमानदारी से):** यह photo-real चेहरा/त्वचा/कपड़े नहीं है, hologram शैली है। असली इंसानी चेहरे के लिए image-to-3D tool (`docs/GLB_PROMPTS.md`) और वही `.glb` नाम। मॉडल में animation नहीं; ऐप उसे हल्का घुमाता/फुलाता है। पारदर्शी सामग्री कुछ कमज़ोर फ़ोन पर Filament में हल्की धुँधली/क्रम में गड़बड़ दिख सकती है; ऐसा हो तो बताइए।
+
+### फ़ोन पर जाँचिए
+1. 🎨 > किरदारों का रूप > रियल 3D: हर किरदार का हॉलोग्राम इंसान; Ultron लाल।
+2. Command Center की 🧊 पंक्ति में Filament "चालू" दिखे; फ़्रेम धीमे हों तो "कम हलचल" या स्टाइलिश रूप।
+
+## M22d — Family Room holo-column, Command Center waveform, Chat header (app 1.13.3 / code 31; relay m21d)
+
+**Kotlin यहाँ compile नहीं हुआ।** पहली जाँच GitHub Actions build, फिर फ़ोन।
+
+- नया `Stage3D.kt`: `HoloColumn` (काँच का होलो-स्तंभ: ऊपर चमकती रिंग, ऊपर उठती scan-लाइनें, 3-रिंग आधार पर घूमता चाप) और `WaveBars` (आवाज़ जैसी पट्टियाँ)।
+- **Family Room:** बीच में होलो-स्तंभ, उसमें बोलने वाले किरदार का प्रतीक (बोलने वाला बदले तो प्रतीक बदलता है); सिर्फ़-चैट मोड में सीन चल रहा हो तो नहीं दिखता।
+- **Command Center:** OMNI-CORE के दोनों तरफ़ waveform; माइक सुन रहा हो तो तेज़, kill switch पर लाल।
+- **Chat header:** 3D-झुकता अवतार + नाम + "● <किरदार> ऑनलाइन / सोच रहा है / रुका"।
+- `docs/GLB_PROMPTS.md`: 8 किरदारों के असली-जैसे इंसानी 3D मॉडल बनवाने के prompts (Meshy/Tripo/Blender)।
+- जान-बूझकर नहीं बनाया: Family Room के Voice Chat / Video Call / Invite बटन और Quick Create: इनके पीछे अभी कोई असली function नहीं है (ऐप "जो बटन दिखे वह असली करे" नियम पर चलता है)।
+
+### फ़ोन पर जाँचिए
+1. Family Room: बीच में होलो-स्तंभ और किरदार का प्रतीक; सीन चलाइए तो बोलने वाले का प्रतीक बदले।
+2. Command Center: core के दोनों तरफ़ bars; माइक चालू करने पर तेज़।
+3. Chat: ऊपर अवतार और "ऑनलाइन" स्थिति; जवाब आते समय "सोच रहा है…"।
+
+
+## M22c — हर screen पर 3D depth + 8 किरदारों के असली .glb मॉडल (app 1.13.2 / code 30; relay m21d)
+
+**Kotlin यहाँ compile नहीं हुआ।** पहली जाँच GitHub Actions build, फिर फ़ोन।
+
+- **हर screen पर 3D:** `StarkBackdrop` में अब tilt-parallax परतें और holo-floor हैं, इसलिए Chat, Family Room, Command Center, Tower, Memory, Security, Skills, Rules, Settings सब में दिखते हैं। हर `glass` कार्ड को हल्का perspective-tilt मिला (Dashboard/किरदार-home के टाइल पर और ज़्यादा)। "कम हलचल"/effects बंद पर सब स्थिर।
+- **8 `.glb` मॉडल** `assets/models/` में (Filament इन्हें GPU से चलाता है): Jarvis globe+orbits, Friday rings+bars, Ultron gem, Vision crystal, Karen lotus, Dum-E helmet, U letter, Edith shield+lock; PBR + चमकने वाला (emissive) हिस्सा किरदार के रंग में। 0.4 से 175 KB। `tools/gen_models.py` से दोबारा बनते हैं।
+- सीमा: ये stylized प्रतीक हैं, फ़ोटो जैसे इंसानी मॉडल नहीं। बेहतर `.glb` उसी नाम से रखने पर वह इनकी जगह ले लेगा। मॉडल में animation नहीं।
+- सीमा: Chat/Room/Command Center का *layout* (पिक्चर जैसा नया ढाँचा) नहीं बदला, सिर्फ़ गहराई और 3D जुड़ा।
+
+### फ़ोन पर जाँचिए
+1. Chat, Family Room, Command Center खोलकर फ़ोन झुकाइए: पीछे की परतें और कार्ड हिलें।
+2. 🎨 > किरदारों का रूप > रियल 3D: हर किरदार का नया मॉडल (Command Center की 🧊 पंक्ति में Filament चालू दिखे)।
+3. धीमा फ़ोन/हीटिंग हो तो 🎨 में "कम हलचल" चालू करें।
+
+
+## M22b — 3D depth UI (app 1.13.1 / code 29; relay unchanged at m21d)
+
+**Kotlin यहाँ compile नहीं हुआ।** पहली जाँच GitHub Actions build, फिर फ़ोन।
+
+- नया `Depth3D.kt`: फ़ोन झुकाने पर कार्ड असली perspective में घूमते हैं (`depth3D`), रंगीन उठान-परछाईं (`liftGlow`), और तीन परतों वाला parallax बैकग्राउंड + holo-floor grid (`DepthBackdrop`)।
+- Dashboard: होलो-टावर, 9 टाइल और किरदारों की पट्टी में 3D tilt। हर किरदार के home page में प्रतीक (Emblem) सबसे ज़्यादा झुकता है, टाइल भी।
+- बैटरी: accelerometer सिर्फ़ तब पढ़ता है जब ये स्क्रीन दिख रही हों और ऐप resumed हो। "कम हलचल" / effects बंद होने पर सेंसर नहीं चलता, एक स्थिर फ़्रेम दिखता है।
+- नहीं बदला: Chat, Room, Command Center, Tower, Memory आदि का layout (अगला milestone)। असली फ़ोटो-जैसे 3D मॉडल के लिए `.glb` चाहिए (models/README देखिए)।
+
+### फ़ोन पर जाँचिए
+1. Dashboard खोलकर फ़ोन हल्का बाएँ-दाएँ/आगे-पीछे झुकाइए: टाइल और बैकग्राउंड अलग-अलग गहराई पर हिलें।
+2. किसी किरदार का home खोलिए: प्रतीक सबसे ज़्यादा झुके।
+3. 🎨 में "कम हलचल" चालू करें: सब स्थिर हो जाए।
+
+## M22a — नया UI: 3D, होलोग्राम और Dashboard (app 1.13.0 / code 28; relay unchanged at m21d)
+
+**Relay नहीं बदला।** सिर्फ़ APK नया है। Kotlin यहाँ compile नहीं हुआ (Android SDK नहीं): पहली जाँच GitHub Actions का build है, फिर फ़ोन।
+
+### नया क्या है (App, NOT compiled or run here)
+1. **Splash** (`Splash.kt`): arc-reactor लोगो, "STARK FAMILY M22", नारा, लोडिंग बार। ऐप खुलने पर एक बार (हर process में एक बार)।
+2. **Main Dashboard** (`Dashboard.kt`) अब home है: कमांडर header, होलो-टावर (`HoloTowerHero`), सिस्टम स्थिति, 9 बड़े टाइल (AI चैट, फ़ैमिली रूम, कमांड सेंटर, स्किल्स, मेमोरी, सुरक्षा, कैमरा, ऑटोमेशन, और), 8 किरदारों की पट्टी, नीचे का बार। "और" में: Tower, थीम/रूप, गतिविधि, Brain Status, बबल, अनुमतियाँ, परिवार की सेटिंग, relay सेटिंग।
+   - पहले Tower home था; अब Tower "और" और नीचे के 🗼 से खुलता है। 🎨 सेटिंग में "ऐप Tower से खुले" बंद हो तो ऐप सीधे चैट पर खुलता है (पहले जैसा)।
+   - चैट में नया 🏠 बटन; चैट से Back दबाने पर Dashboard (बंद करने के लिए Dashboard से Back)।
+3. **हर किरदार का अपना home page** (`CharacterHome.kt`, Dashboard की पट्टी से): holo-pad पर चमकता प्रतीक (`Emblems.kt`: Jarvis globe, Friday छल्ले+बार, Ultron लाल रत्न, Vision क्रिस्टल, Karen कमल, Dum-E हेलमेट, U अक्षर+छल्ला, Edith ढाल+ताला), भूमिका, स्थिति, 3-4 टाइल, उद्धरण, "बात करें"।
+   - टाइल या तो असली स्क्रीन खोलते हैं (कमांड सेंटर, नियम, गतिविधि, सुरक्षा, अनुमतियाँ), या चैट-बॉक्स में एक शुरुआती वाक्य रखते हैं। **भेजना आपके हाथ में है; अपने-आप कुछ नहीं जाता।**
+   - Friday और Dum-E पर असली संख्याएँ: बैटरी, स्टोरेज, ऐप की मेमोरी।
+4. **रंग तस्वीरों के हिसाब से**: Ultron लाल, Dum-E सुनहरा, Vision जामुनी, Karen गुलाबी, Friday फ़िरोज़ी, U हरा, Edith चाँदी (Jarvis नीला वैसा ही)। थीम JSON और `Characters` दोनों बदले; पढ़ने लायक contrast के relay tests अब भी पास। आपने 🎨 में अपना JSON सेव किया हो तो वह पहले जैसा रहेगा।
+5. **Command Center**: "STARK INDUSTRIES AI · OMNI-CORE" पैनल (बैटरी, ऐप की मेमोरी, relay का जवाब-समय, नेटवर्क, चल रहे काम), 8 किरदारों के रंगीन टैब, और Filament की स्थिति वाली पंक्ति।
+6. **Filament GPU 3D** (`Filament3D.kt`): रियल 3D रूप में, मुख्य जगह पर, आपका `assets/models/<किरदार>.glb` GPU से (PBR रोशनी, texture, पारदर्शी पृष्ठभूमि, आवाज़ से हल्का फूलना)। `.glb` न हो, फ़ोन कमज़ोर हो, Filament शुरू न हो या फ़ाइल ख़राब हो, तो पुराना built-in 3D चलता है। अब `.glb` का 4000-त्रिभुज वाला नियम नहीं।
+   - **Crash guard:** Filament शुरू करने से पहले एक झंडा लिखा जाता है, 10 फ़्रेम बनने पर मिटता है। ऐप native crash से मरे तो अगली बार Filament बंद रहता है और Command Center की 🧊 पंक्ति में "रुका" दिखता है; उस पर दबाइए तो फिर चालू।
+   - APK में सिर्फ़ arm64-v8a और armeabi-v7a native libraries।
+
+### जो इस बार नहीं है (ईमानदारी से)
+- **मैंने कोई 3D मॉडल नहीं बनाया।** `.glb` आप लाएँगे (8 फ़ाइलें, `docs`/models README देखिए)। तब तक रियल 3D में built-in मॉडल दिखेगा, पहले जैसा।
+- Filament के glTF में animation/skin अभी नहीं चलाए (मॉडल हल्का झूलता और बोलते समय फूलता है)।
+- Tower, Family Room और बाक़ी पुरानी स्क्रीन का ढाँचा वही है; उन्हें नए रंग मिले हैं, नया layout नहीं।
+- तस्वीरों वाली हर चीज़ (video call, invite, quick create, weather...) नहीं बनी, क्योंकि उनके पीछे अभी कोई असली फ़ंक्शन नहीं है। जो बटन दिखता है, वह कुछ असली करता है।
+- Filament का version (1.51.5) और उसके API पर मैंने यहाँ build नहीं किया; build फ़ेल हो तो log भेजिए।
+
+### फ़ोन पर जाँचिए
+1. ऐप खोलिए: Splash, फिर Dashboard (पहली बार relay सेट न हो तो पहले जैसा सेटिंग dialog)।
+2. 9 टाइल एक-एक करके दबाइए; "और" की सूची देखिए।
+3. नीचे की पट्टी से Ultron, Karen, U, Edith आदि के home page खोलिए; एक टाइल दबाकर देखिए कि चैट-बॉक्स में वाक्य आता है, भेजा नहीं जाता।
+4. Command Center: OMNI-CORE के आँकड़े और 🧊 पंक्ति।
+5. `.glb` डालकर (नीचे) 🎨 > किरदारों का रूप > रियल 3D चुनिए; चैट में किरदार GPU से दिखे।
+6. गड़बड़ हो तो भेजिए: Actions का build log, या 🧊 पंक्ति और Command Center का screenshot।
+
 ## M21d — Relay stays awake on Render, and the rest of the number/time phrases (app 1.12.3 / code 27; relay m21d)
 
 **This release changes the relay too:** after the push, Render redeploys it by itself (see `docs/KEEPALIVE.md`).

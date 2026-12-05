@@ -13,8 +13,10 @@ android {
         applicationId = "com.stark.family"
         minSdk = 26
         targetSdk = 34
-        versionCode = 27
-        versionName = "1.12.3"
+        versionCode = 33
+        versionName = "1.13.5"
+        // Filament ships native libraries for four CPUs; real phones need only these two (keeps the APK smaller)
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // Fixed debug key (committed on purpose) so every CI build can be installed over the previous one.
@@ -72,5 +74,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // M22: GPU 3D for your own .glb models (Google Filament)
+    implementation("com.google.android.filament:filament-android:1.51.5")
+    implementation("com.google.android.filament:gltfio-android:1.51.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 }

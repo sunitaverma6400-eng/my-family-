@@ -1,17 +1,17 @@
 {
   "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
   "id": "karen",
-  "title": "Karen · मुलायम लाल-सफ़ेद",
+  "title": "Karen · गुलाबी स्टूडियो",
   "palette": {
-    "accent": "#F06A74",
-    "accent2": "#FFFFFF",
-    "bg": "#0D0506",
-    "bg2": "#200A0D",
-    "card": "#1E0E10",
-    "fg": "#FFF1F1",
-    "dim": "#D9A9AC",
+    "accent": "#FF3FA4",
+    "accent2": "#FFB3DC",
+    "bg": "#0D0309",
+    "bg2": "#2A0620",
+    "card": "#1E0716",
+    "fg": "#FFEAF5",
+    "dim": "#D49CBC",
     "error": "#FF8080",
-    "outline": "#5C2A30"
+    "outline": "#7A1F57"
   },
   "type": {
     "family": "rounded",

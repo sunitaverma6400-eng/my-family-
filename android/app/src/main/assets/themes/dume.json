@@ -1,17 +1,17 @@
 {
   "_note": "Stark Tower theme pack. Edit in the app: 🗼 टावर → 🎨 → किरदार चुनिए → JSON बदलिए → सेव। Fonts: put the .ttf in app/src/main/assets/fonts/ and set type.asset. Sounds: put <id>_<event>.ogg in assets/sounds/ (events: switch, ok, error, summon).",
   "id": "dume",
-  "title": "Dum-E · वर्कशॉप पीला",
+  "title": "Dum-E · सुनहरा हेल्पर",
   "palette": {
-    "accent": "#FFC21A",
-    "accent2": "#FF8A00",
-    "bg": "#0A0800",
-    "bg2": "#1C1500",
-    "card": "#1A1400",
-    "fg": "#FFF6D6",
-    "dim": "#CDB460",
+    "accent": "#FFB300",
+    "accent2": "#FFE082",
+    "bg": "#0A0700",
+    "bg2": "#261A00",
+    "card": "#1C1400",
+    "fg": "#FFF6DC",
+    "dim": "#C9B27A",
     "error": "#FF7A5A",
-    "outline": "#5C4A10"
+    "outline": "#6B4B00"
   },
   "type": {
     "family": "mono",
