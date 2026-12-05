@@ -1,5 +1,12 @@
 # Changelog
 
+## M22g — build fix: Filament 1.51.5 Maven पर है ही नहीं (app 1.13.6 / code 34)
+
+- **Error (GitHub Actions log):** `Could not find com.google.android.filament:filament-android:1.51.5` / `gltfio-android:1.51.5`, यानी वह version Maven Central/Google पर प्रकाशित नहीं है।
+- **Fix:** दोनों dependency `1.52.0` पर (यह version Maven Central पर मौजूद है और 1.51 वाले API के सबसे क़रीब है)। बाक़ी कुछ नहीं बदला।
+- अगर अगला build Kotlin error दे (जैसे `a.instance.animator`), तो नया log भेजिए।
+
+
 ## M22f — Edith और Friday के असली मॉडल + animation: बोलते हुए और काम करते हुए (app 1.13.5 / code 33; relay m21d)
 
 **Kotlin यहाँ compile नहीं हुआ।** पहली जाँच GitHub Actions build, फिर फ़ोन। अगर `Filament3D.kt` की `a.instance.animator` वाली लाइन पर error आए, तो उसे `a.animator` कर दीजिए।
