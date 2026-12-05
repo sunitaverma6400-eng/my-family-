@@ -32,6 +32,7 @@
 | 17 | Blueprint M17: Memory 2.0 (provenance, conflicts), tool policy + audit, orchestrator, version contract | 🟡 m17a: relay tested (292 tests); Android compile + फ़ोन परीक्षा बाक़ी — देखिए CHANGELOG.md |
 | 18 | Blueprint M18: 🎛 Command Center, orchestrator UI + approvals + Stop, camera consent | 🟡 m18a: Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md |
 | 19 | Blueprint M19: नए triggers (चार्जर/नेटवर्क), rule पॉज़ + 🧪 परखो + जोखिम/अनुमतियाँ, background health, relay idempotency | 🟡 m19a: relay tested (298 tests); Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md |
+| 21 | Offline fallback (timer/alarm/torch/DND/open app) without AI when relay is unreachable | 🟡 m21a: Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md |
 | 20 | Blueprint M20: Security Center, token rotation, metrics, crash log, unsent keeper, release signing path (local AI model NOT included) | 🟡 m20a: relay tested (311 tests); Android compile + फ़ोन परीक्षा बाक़ी — CHANGELOG.md, docs/RELEASE.md |
 
 ## M5 में क्या है / क्या नहीं (ईमानदारी से)

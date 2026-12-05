@@ -1,5 +1,27 @@
 # Changelog
 
+## M21a — Offline fallback, no AI needed (app 1.12.0 / code 24; relay unchanged at m20a)
+
+### Implemented, NOT compiled or run here (no Android SDK): needs the GitHub Actions build + a phone
+- **`OfflineIntent.kt`:** if the relay cannot be reached (no internet, Render asleep or down, or the model stays busy), a few plain device commands still work **on the phone itself, with no AI**: timer, alarm, torch on/off, do-not-disturb on/off, open an app. Hindi, Devanagari digits, Hinglish and English phrasing ("5 मिनट का टाइमर", "सुबह 6:30 का अलार्म", "10 मिनट बाद जगा दो" → a timer, "टॉर्च बंद करो", "यूट्यूब खोलो").
+- Same safety as always: the existing confirm dialog and kill switch apply; an alarm hour that could be morning or evening ("कल 6 बजे") is **never guessed**, it asks first; unrecognised or unclear text is **not** acted on and is kept as 📮 unsent. Chat shows "📴 Relay नहीं मिला, पर यह सीधे फ़ोन पर हो सकता है (बिना AI)".
+- The parsing rules were checked with a Python port on 30 phrases (29 behaved as intended; the one miss was a mistyped test phrase, not a rule bug). The Kotlin itself is unverified.
+
+### NOT in M21a
+- **Still no on-device language model.** Offline = these few commands only; free-form chat still needs the relay. See the note below on how to decide.
+- Only the failure path uses it: when the relay works, everything goes through the AI as before.
+
+### On-device model: what is known (checked in Google's docs, Dec 2026)
+- MediaPipe's LLM Inference API is "maintenance-only"; Google points new work to **LiteRT-LM** (Kotlin API, listed stable). Gemma 3 1B (int4) is about 0.5 GB and Google suggests at least 4 GB RAM; its published phone numbers are for flagship phones (Galaxy S24 Ultra class), **none for a Snapdragon 695**, so speed and Hindi quality on a vivo T2 5G must be tested, not assumed.
+- Cheapest test before any code: install Google's "AI Edge Gallery" app, download Gemma 3 1B, ask it 5 Hindi questions and some timer/alarm requests. If the speed and Hindi are acceptable, integration (LiteRT-LM, off by default, "📱 फ़ोन पर चला" label, cloud never used silently) is worth building; if not, this M21a fallback is the right ceiling for this phone.
+
+### Check on the phone
+1. Turn on airplane mode, then in chat type "5 मिनट का टाइमर": a "📴" note, then the clock app gets a 5-minute timer.
+2. "कल 6 बजे का अलार्म": the phone asks to confirm 06:00 (it does not guess). "सुबह 6 बजे का अलार्म": no question.
+3. "टॉर्च जलाओ" / "टॉर्च बंद करो"; "यूट्यूब खोलो".
+4. "मौसम कैसा है": nothing is run; the message appears under 📮 अधूरा संदेश in 🎛 कमांड.
+5. ⛔ kill switch on, then "टॉर्च जलाओ" offline: nothing happens.
+
 ## M20a — Ultimate Evolution, first slice (app 1.11.0 / code 23, relay m20a)
 
 ### Implemented AND tested here (relay: 311 unit tests pass, 52 of them for M17–M20)

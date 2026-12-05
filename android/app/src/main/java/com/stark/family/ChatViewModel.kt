@@ -199,6 +199,31 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Relay unreachable: a few plain device commands (timer, alarm, torch, do-not-disturb, open an app) can still be done
+     * on the phone itself, with no AI. Same confirm dialog and kill switch as always. true = handled here.
+     */
+    private suspend fun tryOffline(ch: Character, t: String, list: SnapshotStateList<Msg>): Boolean {
+        val app = getApplication<Application>()
+        val c = OfflineIntent.parse(t) ?: return false
+        if (KillSwitch.on(app)) return false
+        val plan = withContext(Dispatchers.IO) { Tools.plan(app, c, ch.id) }
+        list.add(Msg(Kind.NOTE, "📴 Relay नहीं मिला, पर यह सीधे फ़ोन पर हो सकता है (बिना AI): ${plan.description}"))
+        if (c.confirm || plan.risk != Risk.LOW || Tools.needsConfirm(c)) {
+            val ask = CompletableDeferred<Boolean>()
+            confirm = Pending(plan.description, ask)
+            val yes = try { ask.await() } finally { confirm = null }
+            if (!yes) {
+                list.add(Msg(Kind.NOTE, "✗ रद्द किया: ${plan.description}"))
+                return true
+            }
+        }
+        val res = plan.run()
+        if (res.ok) Proactive.logTool(app, c.name, c.args)
+        list.add(Msg(Kind.NOTE, (if (res.ok) "✓ " else "✗ ") + res.message))
+        return true
+    }
+
     /** M20: keep the last message that got no answer, so nothing typed or spoken is lost. Cleared on the next good answer. */
     fun markUnsent(charId: String, text: String) {
         prefs.unsentChar = charId
@@ -332,16 +357,21 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     tries++
                     if (tries == 1) list.add(Msg(Kind.NOTE, r.speech))
                     if (tries >= 3) {
-                        markUnsent(ch.id, t)
-                        list.add(Msg(Kind.NOTE, "✗ अभी जवाब नहीं मिल पाया। आपका संदेश सुरक्षित है: 🎛 कमांड में 📮 से फिर भेज सकते हैं।"))
+                        if (!tryOffline(ch, t, list)) {
+                            markUnsent(ch.id, t)
+                            list.add(Msg(Kind.NOTE, "✗ अभी जवाब नहीं मिल पाया। आपका संदेश सुरक्षित है: 🎛 कमांड में 📮 से फिर भेज सकते हैं।"))
+                        }
                         Feedback.event(getApplication<Application>(), ch.id, "error")
                         break
                     }
                     delay(maxOf(r.retryAfterS, 8) * 1000L)
                 }
             } catch (e: RelayClient.RelayException) {
-                markUnsent(ch.id, t)
-                list.add(Msg(Kind.NOTE, "✗ " + (e.message ?: "त्रुटि") + " (आपका संदेश सुरक्षित है: 🎛 कमांड में 📮 से फिर भेज सकते हैं)"))
+                val done = try { tryOffline(ch, t, list) } catch (x: Exception) { false }
+                if (!done) {
+                    markUnsent(ch.id, t)
+                    list.add(Msg(Kind.NOTE, "✗ " + (e.message ?: "त्रुटि") + " (आपका संदेश सुरक्षित है: 🎛 कमांड में 📮 से फिर भेज सकते हैं)"))
+                }
                 Feedback.event(getApplication<Application>(), ch.id, "error")
             } catch (e: Exception) {
                 list.add(Msg(Kind.NOTE, "✗ अनपेक्षित त्रुटि: ${e.javaClass.simpleName}"))
