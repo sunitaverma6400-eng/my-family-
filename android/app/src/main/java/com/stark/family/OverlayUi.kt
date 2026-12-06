@@ -72,7 +72,12 @@ fun Avatar(c: Character, avatarSize: Dp, active0: Boolean, spot: Spot = Spot.LIS
     val ctx = LocalContext.current
     // mood colours the animation a little: a sad one moves slower, a happy one quicker (re-read every 10 seconds with the look)
     val speed = remember(look) { 1f + 0.35f * Mood.get(ctx, c.id) }
-    when (look.mode) {
+    // M22i: if you asked for the realistic look and a face portrait exists, show the FACE wherever live 3D is not running
+    val face = remember(c.id, look.requested) { if (look.requested == LookMode.REALISTIC) FaceArt.load(ctx, c.id) else null }
+    val liveGpu = look.mode == LookMode.REALISTIC && spot == Spot.MAIN && FilamentGate.canUse(ctx, c.id, look.tier)
+    if (face != null && !liveGpu) {
+        FaceAvatar(c, avatarSize, active0 || Speaker.speaking, face)
+    } else when (look.mode) {
         LookMode.STYLIZED -> StylizedAvatar(c, avatarSize, active0, speed)
         LookMode.HOLOGRAM -> HoloAvatar(c, avatarSize, active0 || Speaker.speaking, look.fps, spot == Spot.MAIN, speed)
         LookMode.REALISTIC ->

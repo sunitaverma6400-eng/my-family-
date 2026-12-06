@@ -73,6 +73,9 @@ object Looks {
     /** Jarvis, Ultron and Vision start as holograms (they are the three the PDF names); the rest follow the global look. */
     private val HOLO_DEFAULT = setOf("jarvis", "ultron", "vision")
 
+    /** M22i: Edith and Friday have your own face models, so they start in the realistic look (change it per character in 🎨 any time). */
+    private val REAL_DEFAULT = setOf("edith", "friday")
+
     fun bump() {
         rev++
     }
@@ -129,6 +132,7 @@ object Looks {
             o == "global" -> LookMode.of(p.lookMode)
             o.isNotBlank() -> LookMode.of(o)
             id in HOLO_DEFAULT -> LookMode.HOLOGRAM
+            id in REAL_DEFAULT -> LookMode.REALISTIC
             else -> LookMode.of(p.lookMode)
         }
     }
