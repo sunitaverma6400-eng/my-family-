@@ -200,6 +200,51 @@
       "risk": "low",
       "desc": "फ़ोन की याददाश्त में एक नोट या डायरी की प्रविष्टि सहेजना (उपयोगकर्ता Memory स्क्रीन में देख और मिटा सकता है)",
       "args": "{\"text\": \"नोट का पाठ\", \"kind\": \"note या journal\"}"
+    },
+    "get_location": {
+      "risk": "high",
+      "desc": "अभी की जगह बताना: पता और घर से दूरी (हर बार उपयोगकर्ता से पूछकर)",
+      "args": "{}"
+    },
+    "weather": {
+      "risk": "low",
+      "desc": "मौसम बताना: अभी का तापमान, बारिश की संभावना और आज/कल का अनुमान (शहर न बताया तो फ़ोन की जगह से)",
+      "args": "{\"city\": \"शहर का नाम (वैकल्पिक)\", \"days\": 1-3}"
+    },
+    "navigate": {
+      "risk": "low",
+      "desc": "किसी जगह का रास्ता Maps में खोलना (चलना शुरू उपयोगकर्ता करेगा)",
+      "args": "{\"place\": \"जगह का नाम या पता\", \"mode\": \"drive|walk|transit|bike\"}"
+    },
+    "read_calendar": {
+      "risk": "low",
+      "desc": "कैलेंडर के कार्यक्रम पढ़कर बताना (सिर्फ़ पढ़ना)",
+      "args": "{\"range\": \"today|tomorrow|week\"}"
+    },
+    "find_contact": {
+      "risk": "high",
+      "desc": "किसी संपर्क का नाम और नंबर ढूँढना (हर बार उपयोगकर्ता से पूछकर)",
+      "args": "{\"name\": \"संपर्क का नाम\"}"
+    },
+    "read_clipboard": {
+      "risk": "high",
+      "desc": "क्लिपबोर्ड में कॉपी किया पाठ पढ़ना (OTP/कार्ड जैसे नंबर छिपाकर, हर बार उपयोगकर्ता से पूछकर)",
+      "args": "{}"
+    },
+    "battery_status": {
+      "risk": "low",
+      "desc": "बैटरी की पूरी हालत: प्रतिशत, चार्जिंग, तापमान, और कब तक चलेगी या कब तक भरेगी",
+      "args": "{}"
+    },
+    "calculate": {
+      "risk": "low",
+      "desc": "हिसाब और इकाई बदलना: गणित, प्रतिशत, किमी-मील, किलो-पाउंड, °C-°F आदि (करेंसी नहीं; उसके लिए research)",
+      "args": "{\"expr\": \"जैसे 12*15+3, 20% of 500, 5 km to miles\"}"
+    },
+    "routine": {
+      "risk": "low",
+      "desc": "एक नाम से कई छोटे काम एक साथ (DND, चमक, आवाज़, टॉर्च, मीडिया, अलार्म...)। name: good_night|good_morning|focus|meeting|movie|reset, या custom (तब steps में 1-6 हल्के औज़ार)",
+      "args": "{\"name\": \"good_night|good_morning|focus|meeting|movie|reset|custom\", \"steps\": [{\"tool\": \"set_dnd\", \"args\": {\"on\": true}}]}"
     }
   },
   "permissions": {
@@ -243,7 +288,16 @@
       "delete_file",
       "restore_file",
       "search_in_app",
-      "add_note"
+      "add_note",
+      "get_location",
+      "weather",
+      "navigate",
+      "read_calendar",
+      "find_contact",
+      "read_clipboard",
+      "battery_status",
+      "calculate",
+      "routine"
     ],
     "friday": [
       "set_alarm",
@@ -270,7 +324,16 @@
       "reply_notification",
       "find_file",
       "search_in_app",
-      "add_note"
+      "add_note",
+      "get_location",
+      "weather",
+      "navigate",
+      "read_calendar",
+      "find_contact",
+      "read_clipboard",
+      "battery_status",
+      "calculate",
+      "routine"
     ],
     "edith": [
       "torch",
@@ -289,7 +352,11 @@
       "camera_look",
       "find_file",
       "search_in_app",
-      "add_note"
+      "add_note",
+      "get_location",
+      "weather",
+      "battery_status",
+      "calculate"
     ],
     "dume": [
       "torch",
@@ -308,7 +375,10 @@
       "undo_organise",
       "delete_file",
       "restore_file",
-      "search_in_app"
+      "search_in_app",
+      "battery_status",
+      "calculate",
+      "read_clipboard"
     ],
     "u": [
       "torch",
@@ -327,7 +397,10 @@
       "undo_organise",
       "delete_file",
       "restore_file",
-      "search_in_app"
+      "search_in_app",
+      "battery_status",
+      "calculate",
+      "read_clipboard"
     ],
     "vision": [
       "remember_fact",
@@ -335,7 +408,8 @@
       "research",
       "ask_family",
       "recall",
-      "add_note"
+      "add_note",
+      "calculate"
     ],
     "ultron": [
       "remember_fact",
@@ -349,7 +423,9 @@
       "device_info",
       "delegate",
       "search_in_app",
-      "add_note"
+      "add_note",
+      "battery_status",
+      "calculate"
     ],
     "karen": [
       "remember_fact",
@@ -357,7 +433,8 @@
       "research",
       "ask_family",
       "recall",
-      "add_note"
+      "add_note",
+      "weather"
     ]
   }
 }

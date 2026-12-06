@@ -1,4 +1,4 @@
-# Stark Family — app ↔ relay contract (API v1, relay m21d)
+# Stark Family — app ↔ relay contract (API v1, relay m24)
 
 ## Headers the app sends on every request (RelayClient interceptor)
 | Header | Example | Meaning |

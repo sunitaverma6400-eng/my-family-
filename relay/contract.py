@@ -5,7 +5,7 @@ do not). The relay never refuses an old app on this basis; it only REPORTS the m
 in diagnostics instead of failing in some confusing way.
 """
 API_VERSION = 1
-RELAY_VERSION = "m21d"
+RELAY_VERSION = "m24"
 MIN_APP_VERSION_CODE = 19  # app 1.7.0 (M16) is the oldest build this relay is tested against
 
 FEATURES = [

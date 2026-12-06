@@ -23,9 +23,9 @@ CONSEQUENTIAL = frozenset({
 })
 
 TIMEOUTS = {"screen_task": 300, "research": 40, "ask_family": 55, "camera_look": 30, "organise_downloads": 60,
-            "find_file": 20, "search_in_app": 30, "delegate": 55}
+            "find_file": 20, "search_in_app": 30, "delegate": 55, "weather": 20, "get_location": 25, "routine": 30}
 RATES = {"screen_task": 4, "research": 6, "ask_family": 6, "delegate": 6, "camera_look": 6, "set_alarm": 10,
-         "set_timer": 10, "set_reminder": 10}
+         "set_timer": 10, "set_reminder": 10, "routine": 6, "weather": 10}
 
 
 def policy(name, reg):

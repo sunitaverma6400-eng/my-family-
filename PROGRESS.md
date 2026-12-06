@@ -149,6 +149,9 @@
 - **संख्या और समय के शब्द:** हिंदी और अंग्रेज़ी में 1 से 99, "seven thirty", "half past seven", "सात बजकर तीस मिनट", "सात बजने में दस मिनट", "o'clock"। अनिश्चित समय पर ऐप पहले पूछता है, अंदाज़ा नहीं लगाता।
 - Relay के 324 tests और Java port के 124 वाक्य पास; Kotlin यहाँ compile नहीं हुआ।
 
+## M24: 9 नए औज़ार (v1.15.0, relay m24)
+औज़ार 40 से 49: `get_location`, `weather`, `navigate`, `read_calendar`, `find_contact`, `read_clipboard`, `battery_status`, `calculate`, `routine`। पूरा ब्योरा, सुरक्षा के नियम और फ़ोन-जाँच की सूची `CHANGELOG.md` के M24 में; तालिका `docs/TOOLS.md` में। **relay भी बदला है, Render पर redeploy ज़रूरी।**
+
 ## अभी के छोटे बाक़ी काम
 - Gemini की key ठीक करना (backup provider), OpenRouter का free model चुनना।
 - याद ढूँढने में embedding, database encryption (PDF में optional)।

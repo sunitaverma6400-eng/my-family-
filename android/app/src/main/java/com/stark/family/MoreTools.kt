@@ -48,7 +48,7 @@ object MoreTools {
     )
 
     /** Tools whose result is raw data: the character should explain it to the user in its own words. */
-    val EXPLAIN: Set<String> = setOf("read_notifications", "usage_stats", "device_info", "recall")
+    val EXPLAIN: Set<String> = setOf("read_notifications", "usage_stats", "device_info", "recall") + M24Tools.EXPLAIN
 
     private fun launch(ctx: Context, i: Intent): Boolean = try {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

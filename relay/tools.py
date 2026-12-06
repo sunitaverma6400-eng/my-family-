@@ -139,6 +139,45 @@ VALIDATORS = {
 }
 
 
+# ---- M24: location / weather / maps / calendar read / contacts / clipboard / battery / calculator / routines ----
+ROUTINE_PRESETS = ("good_night", "good_morning", "focus", "meeting", "movie", "reset")
+# only light, low-risk tools may be chained; open_app moves the screen, so it may only be the last step
+ROUTINE_STEP_TOOLS = ("set_alarm", "set_timer", "set_reminder", "set_dnd", "set_volume", "set_brightness",
+                      "torch", "media_control", "open_app")
+
+
+def _routine(a):
+    name = _choice(a.get("name"), ROUTINE_PRESETS + ("custom",))
+    if name != "custom":
+        return {"name": name}
+    steps = a.get("steps")
+    if not isinstance(steps, list) or not 1 <= len(steps) <= 6:
+        raise ValueError("bad steps")
+    clean = []
+    for s in steps:
+        if not isinstance(s, dict) or s.get("tool") not in ROUTINE_STEP_TOOLS:
+            raise ValueError("step not allowed")
+        args = s.get("args")
+        clean.append({"tool": s["tool"], "args": VALIDATORS[s["tool"]](args if isinstance(args, dict) else {})})
+    if any(c["tool"] == "open_app" for c in clean[:-1]):
+        raise ValueError("open_app must be last")
+    return {"name": "custom", "steps": clean}
+
+
+VALIDATORS.update({
+    "get_location": lambda a: {},
+    "weather": lambda a: {"city": _str(a.get("city"), 60, required=False), "days": _int(a.get("days", 1), 1, 3)},
+    "navigate": lambda a: {"place": _str(a.get("place"), 100),
+                           "mode": _choice(a.get("mode", "drive"), ("drive", "walk", "transit", "bike"))},
+    "read_calendar": lambda a: {"range": _choice(a.get("range", "today"), ("today", "tomorrow", "week"))},
+    "find_contact": lambda a: {"name": _str(a.get("name"), 60)},
+    "read_clipboard": lambda a: {},
+    "battery_status": lambda a: {},
+    "calculate": lambda a: {"expr": _str(a.get("expr"), 120)},
+    "routine": _routine,
+})
+
+
 def allowed_for(character, requested, reg=None):
     """Tools this character may use AND the app says it can run."""
     reg = reg or REG
