@@ -49,12 +49,12 @@ def cat(parts):
         P.append(p[0]);Nm.append(p[1]);I.append(p[3]+off);off+=len(p[0]);UV.append(p[2])
     return np.vstack(P),np.vstack(Nm),(np.vstack(UV) if all(u is not None for u in UV) else None),np.vstack(I)
 fP,fN,fU,fI=cat(face);print('face tris before',len(fI))
-face_d=cluster_decimate(fP,fN,None,fI,38000);print('face after',len(face_d[3]))
+face_d=cluster_decimate(fP,fN,None,fI,60000);print('face after',len(face_d[3]))
 wsel=[];ncomp=0
 for k,w in enumerate(wires):
-    (sel,kc)=strand_subset(w[0],w[1],None,w[3],4500,seed=k+3);wsel.append(sel+(None,));ncomp+=kc
+    (sel,kc)=strand_subset(w[0],w[1],None,w[3],3300,seed=k+3);wsel.append(sel+(None,));ncomp+=kc
 wP,wN,_,wI=cat([(s[0],s[1],None,s[3]) for s in wsel]);print('wires strands total',ncomp,'tris',len(wI))
-(ln,_k)=strand_subset(lines[0],lines[1],None,lines[3],7000,seed=9);print('lines tris',len(ln[3]))
+(ln,_k)=strand_subset(lines[0],lines[1],None,lines[3],15000,seed=9);print('lines tris',len(ln[3]))
 # ---- pivot = neck: centre-x, bottom of face, mid z
 pivot=np.array([0.0,fP[:,1].min()+0.35,np.median(fP[:,2])]);print('pivot',pivot.round(2))
 # which way is the face looking? eyes sit in front of the head centre
@@ -69,7 +69,8 @@ def mat(mi,tx=None):
     o=js['materials'][mi];pb=o['pbrMetallicRoughness'];m={'name':o.get('name'),'pbrMetallicRoughness':{'baseColorFactor':pb.get('baseColorFactor',[1,1,1,1]),'metallicFactor':pb.get('metallicFactor',0.0),'roughnessFactor':pb.get('roughnessFactor',.6)}}
     for k in('alphaMode','doubleSided'):
         if k in o: m[k]=o[k]
-    if o.get('emissiveFactor'): m['emissiveFactor']=o['emissiveFactor']
+    ef=o.get('emissiveFactor');st=o.get('extensions',{}).get('KHR_materials_emissive_strength',{}).get('emissiveStrength',1.0)
+    if ef: m['emissiveFactor']=[x*st for x in ef]   # strength baked in (>1 allowed by the engine) so the red face-lines glow like the original
     if tx:
         m['pbrMetallicRoughness']['baseColorTexture']={'index':tx[0]}
         if len(tx)>1: m['normalTexture']={'index':tx[1]}

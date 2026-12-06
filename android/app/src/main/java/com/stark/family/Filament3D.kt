@@ -112,6 +112,16 @@ object FilamentGate {
 }
 
 /** One Filament engine + scene + one glTF model, living as long as its Compose composable. */
+/**
+ * M22h: portrait framing so the FACE fills the avatar (a whole body in a small circle shows only a dot).
+ * Values are in the model's own units (what the engine reports for its bounding box): centre x (null = bbox centre), centre y, visible half-height.
+ */
+private data class Focus(val x: Float?, val y: Float, val h: Float)
+private val FOCUS = mapOf(
+    "edith" to Focus(null, 1.66f, 0.26f),
+    "friday" to Focus(0f, 1.85f, 1.7f),
+)
+
 class FilamentRig(
     private val ctx: Context,
     private val sv: SurfaceView,
@@ -235,6 +245,11 @@ class FilamentRig(
             cz = bb.center[2]
             val he = max(bb.halfExtent[0], max(bb.halfExtent[1], bb.halfExtent[2]))
             fit = if (he > 0.0001f) 1f / he else 1f
+            FOCUS[modelAsset.substringAfterLast('/').removeSuffix(".glb")]?.let { f ->
+                cy = f.y
+                f.x?.let { cx = it }
+                fit = 1f / f.h
+            }
 
             // surface: transparent, so the screen behind shows through
             val u = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
