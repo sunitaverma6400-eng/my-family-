@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
                 else if (vm.showAssist) AssistSettingsScreen(vm.character) { vm.showAssist = false }
                 else if (vm.showMemory) MemoryScreen(vm.character) { vm.showMemory = false }
                 else if (vm.showActivity) ActivityScreen(vm.character) { vm.showActivity = false }
+                else if (vm.showTools) ToolsScreen(vm) { vm.showTools = false }
                 else if (vm.showSkills) SkillsScreen(vm.character) { vm.showSkills = false }
                 else if (vm.showRules) RulesScreen(vm.character) { vm.showRules = false }
                 else if (vm.showSecurity) SecurityCenterScreen(vm) { vm.showSecurity = false }

@@ -50,6 +50,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var showMemory by mutableStateOf(false)
     var showActivity by mutableStateOf(false)
     var showSkills by mutableStateOf(false)
+    var showTools by mutableStateOf(false)   // M23: the 🧰 tools screen
     var showRules by mutableStateOf(false)
     /** The Tower is the home screen (if I have not turned that off and the relay is already set up). */
     var showHouse by mutableStateOf(false)

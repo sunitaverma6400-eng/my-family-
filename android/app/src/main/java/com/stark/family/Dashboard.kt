@@ -102,6 +102,9 @@ fun DashboardScreen(vm: ChatViewModel, onBubble: () -> Unit) {
                 DashTile("⚡", "ऑटोमेशन", t) { vm.showRules = true }
                 DashTile("⋯", "और", t) { more = true }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DashTile("🧰", "सारे औज़ार: देखिए और सीधे चलाइए", t) { vm.showTools = true }
+            }
 
             // the family
             Text("👨‍👩‍👧 परिवार — किरदार पर दबाइए", color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = t.fontFamily)

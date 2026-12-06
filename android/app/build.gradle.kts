@@ -13,8 +13,8 @@ android {
         applicationId = "com.stark.family"
         minSdk = 26
         targetSdk = 34
-        versionCode = 36
-        versionName = "1.13.8"
+        versionCode = 37
+        versionName = "1.14.0"
         // Filament ships native libraries for four CPUs; real phones need only these two (keeps the APK smaller)
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

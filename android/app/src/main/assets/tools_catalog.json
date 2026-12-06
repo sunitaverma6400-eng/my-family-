@@ -1,0 +1,1221 @@
+[
+ {
+  "name": "set_alarm",
+  "title": "अलार्म लगाओ",
+  "cat": "⏰ समय और याद",
+  "desc": "किसी समय का अलार्म लगाना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "hour",
+    "label": "घंटा (0-23)",
+    "type": "int",
+    "min": 0,
+    "max": 23,
+    "def": "7",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "minute",
+    "label": "मिनट (0-59)",
+    "type": "int",
+    "min": 0,
+    "max": 59,
+    "def": "0",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "label",
+    "label": "नाम (वैकल्पिक)",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": false
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "set_timer",
+  "title": "टाइमर लगाओ",
+  "cat": "⏰ समय और याद",
+  "desc": "कुछ देर का टाइमर लगाना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "seconds",
+    "label": "कितने सेकंड",
+    "type": "int",
+    "min": 1,
+    "max": 86400,
+    "def": "300",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "label",
+    "label": "नाम (वैकल्पिक)",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": false
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "set_reminder",
+  "title": "याद दिलाओ",
+  "cat": "⏰ समय और याद",
+  "desc": "किसी समय पर किसी बात की याद दिलाना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "hour",
+    "label": "घंटा (0-23)",
+    "type": "int",
+    "min": 0,
+    "max": 23,
+    "def": "7",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "minute",
+    "label": "मिनट (0-59)",
+    "type": "int",
+    "min": 0,
+    "max": 59,
+    "def": "0",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "text",
+    "label": "क्या याद दिलाना है",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "add_calendar_event",
+  "title": "कैलेंडर में घटना जोड़ो",
+  "cat": "⏰ समय और याद",
+  "desc": "कैलेंडर में घटना जोड़ना (कैलेंडर भरा हुआ खुलता है; सेव आप दबाएँगे)",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "title",
+    "label": "घटना का नाम",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "date",
+    "label": "तारीख़ (YYYY-MM-DD)",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "hour",
+    "label": "घंटा (0-23)",
+    "type": "int",
+    "min": 0,
+    "max": 23,
+    "def": "7",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "minute",
+    "label": "मिनट (0-59)",
+    "type": "int",
+    "min": 0,
+    "max": 59,
+    "def": "0",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "duration_min",
+    "label": "कितने मिनट",
+    "type": "int",
+    "min": 5,
+    "max": 1440,
+    "def": "60",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "open_app",
+  "title": "ऐप खोलो",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "फ़ोन का कोई ऐप खोलना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "app",
+    "label": "ऐप का नाम (जैसे YouTube)",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "torch",
+  "title": "टॉर्च",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "टॉर्च चालू या बंद करना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "on",
+    "label": "टॉर्च चालू",
+    "type": "bool",
+    "min": 0,
+    "max": 0,
+    "def": "true",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "edith",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "set_dnd",
+  "title": "ख़लल मत डालो (DND)",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "Do Not Disturb (ख़लल मत डालो) चालू या बंद करना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "on",
+    "label": "DND चालू",
+    "type": "bool",
+    "min": 0,
+    "max": 0,
+    "def": "true",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "set_volume",
+  "title": "आवाज़ का स्तर",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "आवाज़ का स्तर तय करना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "stream",
+    "label": "कौन-सी आवाज़",
+    "type": "choice",
+    "min": 0,
+    "max": 0,
+    "def": "media",
+    "options": [
+     "media",
+     "ring",
+     "alarm",
+     "notification"
+    ],
+    "required": true
+   },
+   {
+    "key": "percent",
+    "label": "प्रतिशत (0-100)",
+    "type": "int",
+    "min": 0,
+    "max": 100,
+    "def": "50",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "set_brightness",
+  "title": "स्क्रीन की चमक",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "स्क्रीन की चमक बदलना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "percent",
+    "label": "प्रतिशत (0-100)",
+    "type": "int",
+    "min": 0,
+    "max": 100,
+    "def": "50",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "media_control",
+  "title": "संगीत/मीडिया नियंत्रण",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "चल रहे संगीत/मीडिया को play, pause, next या previous करना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "action",
+    "label": "क्या करना है",
+    "type": "choice",
+    "min": 0,
+    "max": 0,
+    "def": "play",
+    "options": [
+     "play",
+     "pause",
+     "next",
+     "previous"
+    ],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "wifi_panel",
+  "title": "Wi-Fi पैनल खोलो",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "Wi-Fi/इंटरनेट का पैनल खोलना (Android अपने-आप Wi-Fi चालू नहीं करने देता; स्विच उपयोगकर्ता दबाता है)",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "bluetooth_panel",
+  "title": "Bluetooth सेटिंग खोलो",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "Bluetooth की सेटिंग खोलना (स्विच उपयोगकर्ता दबाएगा)",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [],
+  "who": [
+   "jarvis",
+   "edith"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "battery_saver",
+  "title": "बैटरी सेवर सेटिंग खोलो",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "बैटरी सेवर की सेटिंग खोलना (चालू करने का स्विच उपयोगकर्ता दबाता है)",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "copy_text",
+  "title": "पाठ कॉपी करो",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "कोई पाठ क्लिपबोर्ड में कॉपी करना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "text",
+    "label": "जो कॉपी करना है",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "share_text",
+  "title": "पाठ साझा करो",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "कोई पाठ किसी ऐप में साझा करना (साझा करने का चुनाव उपयोगकर्ता करेगा, पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "text",
+    "label": "साझा करने का पाठ",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "clear_cache",
+  "title": "ऐप का कैश साफ़ करो",
+  "cat": "📱 फ़ोन नियंत्रण",
+  "desc": "इस ऐप का कैश साफ़ करना और फ़ोन की स्टोरेज-सेटिंग खोलना (पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [],
+  "who": [
+   "jarvis",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "call_contact",
+  "title": "कॉल करो",
+  "cat": "💬 कॉल और संदेश",
+  "desc": "किसी संपर्क को कॉल करना (हर बार उपयोगकर्ता से पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "contact",
+    "label": "नाम या नंबर",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "send_sms",
+  "title": "SMS भेजो",
+  "cat": "💬 कॉल और संदेश",
+  "desc": "SMS भेजना (पूरा संदेश पढ़कर सुनाया जाएगा, हर बार उपयोगकर्ता से पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "contact",
+    "label": "नाम या नंबर",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "text",
+    "label": "संदेश",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "send_whatsapp",
+  "title": "WhatsApp संदेश तैयार करो",
+  "cat": "💬 कॉल और संदेश",
+  "desc": "WhatsApp संदेश तैयार करना (भेजने का बटन उपयोगकर्ता दबाएगा, हर बार पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "contact",
+    "label": "नाम या नंबर",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "text",
+    "label": "संदेश",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "read_notifications",
+  "title": "नोटिफ़िकेशन पढ़ो",
+  "cat": "💬 कॉल और संदेश",
+  "desc": "हाल के नोटिफ़िकेशन पढ़ना और सारांश बताना (हर बार उपयोगकर्ता से पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "limit",
+    "label": "कितने (1-20)",
+    "type": "int",
+    "min": 1,
+    "max": 20,
+    "def": "10",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "ultron"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "reply_notification",
+  "title": "नोटिफ़िकेशन का जवाब दो",
+  "cat": "💬 कॉल और संदेश",
+  "desc": "किसी ऐप की आई हुई सूचना का जवाब देना (जैसे WhatsApp/SMS का quick reply; हर बार पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "app",
+    "label": "ऐप का नाम",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "text",
+    "label": "जवाब",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "dismiss_notifications",
+  "title": "किसी ऐप के नोटिफ़िकेशन हटाओ",
+  "cat": "💬 कॉल और संदेश",
+  "desc": "किसी ऐप के नोटिफ़िकेशन हटाना (पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "app",
+    "label": "ऐप का नाम",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "find_file",
+  "title": "फ़ाइल ढूँढो",
+  "cat": "📁 फ़ाइलें",
+  "desc": "फ़ोन में फ़ाइल ढूँढना (Downloads, Documents, Pictures आदि में नाम से)",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "name",
+    "label": "फ़ाइल का नाम या हिस्सा",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "organise_downloads",
+  "title": "Downloads सजाओ",
+  "cat": "📁 फ़ाइलें",
+  "desc": "Downloads की फ़ाइलों को प्रकार के हिसाब से फ़ोल्डरों में रखना (कुछ मिटता नहीं; वापस हो सकता है; पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [],
+  "who": [
+   "jarvis",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "undo_organise",
+  "title": "सजाना वापस करो",
+  "cat": "📁 फ़ाइलें",
+  "desc": "पिछली बार की 'Downloads सजाना' कार्रवाई वापस करना (पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [],
+  "who": [
+   "jarvis",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "delete_file",
+  "title": "फ़ाइल हटाओ (कचरे में, 30 दिन)",
+  "cat": "📁 फ़ाइलें",
+  "desc": "फ़ाइल हटाना: वह सीधे मिटती नहीं, कचरे के फ़ोल्डर में 30 दिन रहती है और वापस आ सकती है (पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "name",
+    "label": "फ़ाइल का पूरा नाम",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "restore_file",
+  "title": "कचरे से फ़ाइल वापस लाओ",
+  "cat": "📁 फ़ाइलें",
+  "desc": "कचरे में गई फ़ाइल वापस लाना (पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "name",
+    "label": "फ़ाइल का नाम",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "remember_fact",
+  "title": "बात याद रखो",
+  "cat": "🧠 याददाश्त और नियम",
+  "desc": "उपयोगकर्ता के बारे में कोई स्थायी बात याददाश्त में सहेजना",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "fact",
+    "label": "एक वाक्य में बात",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "importance",
+    "label": "अहमियत (1-5)",
+    "type": "int",
+    "min": 1,
+    "max": 5,
+    "def": "3",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "vision",
+   "ultron",
+   "dume",
+   "u",
+   "karen"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "recall",
+  "title": "याददाश्त में खोजो",
+  "cat": "🧠 याददाश्त और नियम",
+  "desc": "याददाश्त में खोजना (तथ्य, पुरानी बातें, नोट्स)",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "query",
+    "label": "क्या याद करना है",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "vision",
+   "ultron",
+   "dume",
+   "u",
+   "karen"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "add_note",
+  "title": "नोट / डायरी जोड़ो",
+  "cat": "🧠 याददाश्त और नियम",
+  "desc": "फ़ोन की याददाश्त में एक नोट या डायरी की प्रविष्टि सहेजना (उपयोगकर्ता Memory स्क्रीन में देख और मिटा सकता है)",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "text",
+    "label": "नोट का पाठ",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "kind",
+    "label": "प्रकार",
+    "type": "choice",
+    "min": 0,
+    "max": 0,
+    "def": "note",
+    "options": [
+     "note",
+     "journal"
+    ],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "vision",
+   "ultron",
+   "karen"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "propose_rule",
+  "title": "नया नियम सिखाओ (मंज़ूरी के साथ)",
+  "cat": "🧠 याददाश्त और नियम",
+  "desc": "उपयोगकर्ता ने कोई नियम सिखाया ('जब X हो तब Y करो') तो उसे नियम-प्रस्ताव में बदलवाना; नियम तभी बनता है जब उपयोगकर्ता मंज़ूर करे",
+  "risk": "low",
+  "mode": "chat",
+  "fields": [
+   {
+    "key": "teaching",
+    "label": "जब X हो तब Y करो",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "vision",
+   "ultron",
+   "dume",
+   "u",
+   "karen"
+  ],
+  "phrase": "नियम सिखाता हूँ: {teaching}"
+ },
+ {
+  "name": "edit_rule",
+  "title": "नियम चालू/बंद/हटाओ",
+  "cat": "🧠 याददाश्त और नियम",
+  "desc": "किसी बने हुए नियम को चालू/बंद करना या हटाना (पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "name",
+    "label": "नियम का नाम",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "action",
+    "label": "क्या करना है",
+    "type": "choice",
+    "min": 0,
+    "max": 0,
+    "def": "disable",
+    "options": [
+     "enable",
+     "disable",
+     "delete"
+    ],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "research",
+  "title": "इंटरनेट पर खोजकर बताओ",
+  "cat": "🔎 खोज, जाँच और एजेंट",
+  "desc": "इंटरनेट पर खोजकर, स्रोत और भरोसे के साथ जानकारी लाना (ताज़ा ख़बर, दाम, तथ्य, जो तुम्हें पक्का पता नहीं)",
+  "risk": "low",
+  "mode": "chat",
+  "fields": [
+   {
+    "key": "query",
+    "label": "क्या खोजना है",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "vision",
+   "ultron",
+   "dume",
+   "u",
+   "karen"
+  ],
+  "phrase": "खोजकर बताओ: {query}"
+ },
+ {
+  "name": "ask_family",
+  "title": "परिवार के किसी किरदार से पूछो",
+  "cat": "🔎 खोज, जाँच और एजेंट",
+  "desc": "किसी बात पर परिवार के दूसरे किरदार से पूछना (जिसका वह जानकार हो); ज़रूरत पड़े तो वे इंटरनेट भी खोजते हैं",
+  "risk": "low",
+  "mode": "chat",
+  "fields": [
+   {
+    "key": "question",
+    "label": "सवाल",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "vision",
+   "ultron",
+   "dume",
+   "u",
+   "karen"
+  ],
+  "phrase": "परिवार से पूछो: {question}"
+ },
+ {
+  "name": "device_info",
+  "title": "फ़ोन की जानकारी (बैटरी/स्टोरेज/नेटवर्क)",
+  "cat": "🔎 खोज, जाँच और एजेंट",
+  "desc": "फ़ोन की जानकारी बताना: बैटरी, स्टोरेज, नेटवर्क",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "what",
+    "label": "क्या",
+    "type": "choice",
+    "min": 0,
+    "max": 0,
+    "def": "all",
+    "options": [
+     "all",
+     "battery",
+     "storage",
+     "network"
+    ],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "edith",
+   "ultron",
+   "dume",
+   "u"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "usage_stats",
+  "title": "किस ऐप पर कितना समय गया",
+  "cat": "🔎 खोज, जाँच और एजेंट",
+  "desc": "पिछले दिनों किस ऐप पर कितना समय गया (सबसे ज़्यादा इस्तेमाल हुए ऐप)",
+  "risk": "low",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "days",
+    "label": "कितने दिन (1-7)",
+    "type": "int",
+    "min": 1,
+    "max": 7,
+    "def": "1",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "edith",
+   "ultron"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "camera_look",
+  "title": "कैमरे से पढ़ो/पहचानो",
+  "cat": "🔎 खोज, जाँच और एजेंट",
+  "desc": "कैमरे से तस्वीर लेकर उसमें लिखा पढ़ना (OCR) या चीज़ पहचानना। तस्वीर सिर्फ़ उपयोगकर्ता के relay और LLM को जाती है (हर बार पूछकर)",
+  "risk": "high",
+  "mode": "direct",
+  "fields": [
+   {
+    "key": "mode",
+    "label": "तरीक़ा",
+    "type": "choice",
+    "min": 0,
+    "max": 0,
+    "def": "ask",
+    "options": [
+     "ask",
+     "ocr",
+     "identify"
+    ],
+    "required": true
+   },
+   {
+    "key": "question",
+    "label": "क्या देखना है (वैकल्पिक)",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": false
+   }
+  ],
+  "who": [
+   "jarvis",
+   "edith"
+  ],
+  "phrase": ""
+ },
+ {
+  "name": "screen_task",
+  "title": "स्क्रीन पर ख़ुद ऐप चलाकर काम करो",
+  "cat": "🔎 खोज, जाँच और एजेंट",
+  "desc": "फ़ोन की स्क्रीन पर ख़ुद ऐप खोलकर, स्क्रॉल/टैप करके कुछ देखना, खोजना या जाँचना और रिपोर्ट देना (कुछ बदलने से पहले उपयोगकर्ता से हमेशा पूछा जाता है)",
+  "risk": "low",
+  "mode": "bubble",
+  "fields": [
+   {
+    "key": "goal",
+    "label": "पूरा काम एक-दो वाक्य में",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "ultron",
+   "dume",
+   "u"
+  ],
+  "phrase": "{goal}"
+ },
+ {
+  "name": "search_in_app",
+  "title": "किसी ऐप के अंदर खोजो",
+  "cat": "🔎 खोज, जाँच और एजेंट",
+  "desc": "किसी ऐप को खोलकर उसके अंदर की खोज में कुछ ढूँढना (तुम स्क्रीन पर चलोगे; कुछ बदलने से पहले पूछा जाएगा)",
+  "risk": "low",
+  "mode": "bubble",
+  "fields": [
+   {
+    "key": "app",
+    "label": "ऐप का नाम",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   },
+   {
+    "key": "query",
+    "label": "क्या खोजना है",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "friday",
+   "edith",
+   "ultron",
+   "dume",
+   "u"
+  ],
+  "phrase": "{app} में खोजो: {query}"
+ },
+ {
+  "name": "delegate",
+  "title": "किसी दूसरे किरदार को काम सौंपो",
+  "cat": "🔎 खोज, जाँच और एजेंट",
+  "desc": "किसी दूसरे किरदार को उसके हुनर का काम सौंपना; वह अपनी अनुमतियों और पुष्टि के नियमों में काम करेगा",
+  "risk": "low",
+  "mode": "bubble",
+  "fields": [
+   {
+    "key": "to",
+    "label": "किसे",
+    "type": "choice",
+    "min": 0,
+    "max": 0,
+    "def": "jarvis",
+    "options": [
+     "jarvis",
+     "friday",
+     "edith",
+     "vision",
+     "ultron",
+     "dume",
+     "u",
+     "karen"
+    ],
+    "required": true
+   },
+   {
+    "key": "task",
+    "label": "काम",
+    "type": "text",
+    "min": 0,
+    "max": 0,
+    "def": "",
+    "options": [],
+    "required": true
+   }
+  ],
+  "who": [
+   "jarvis",
+   "ultron"
+  ],
+  "phrase": "{to} को यह काम दो: {task}"
+ }
+]
