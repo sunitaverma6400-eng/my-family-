@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -63,7 +64,7 @@ object M24Tools {
         "set_alarm", "set_timer", "set_reminder", "set_dnd", "set_volume", "set_brightness", "torch", "media_control", "open_app",
     )
 
-    private fun launch(ctx: Context, i: Intent): Boolean = try {
+    internal fun launch(ctx: Context, i: Intent): Boolean = try {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(i)
         true
@@ -73,10 +74,10 @@ object M24Tools {
         false
     }
 
-    private fun fail(msg: String) = ToolPlan(Risk.LOW, "") { ToolResult(false, msg) }
+    internal fun fail(msg: String) = ToolPlan(Risk.LOW, "") { ToolResult(false, msg) }
 
     /** Every run() body is wrapped: a failure becomes an honest message, never a crash. */
-    private fun act(risk: Risk, description: String, block: suspend () -> ToolResult) = ToolPlan(risk, description) {
+    internal fun act(risk: Risk, description: String, block: suspend () -> ToolResult) = ToolPlan(risk, description) {
         try {
             block()
         } catch (e: CancellationException) {
@@ -90,7 +91,7 @@ object M24Tools {
         }
     }
 
-    private fun granted(ctx: Context, p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    internal fun granted(ctx: Context, p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
 
     fun plan(ctx: Context, c: ToolCall, character: String): ToolPlan? = when (c.name) {
         "get_location" -> act(Risk.HIGH, "अभी की जगह पढ़ना") { location(ctx) }
@@ -138,7 +139,7 @@ object M24Tools {
 
     /** Current fix (12 s), else the last known one. Null = no permission or no fix. */
     @SuppressLint("MissingPermission")
-    private suspend fun fix(ctx: Context): Location? {
+    internal suspend fun fix(ctx: Context): Location? {
         if (!granted(ctx, Manifest.permission.ACCESS_FINE_LOCATION)) return null
         val client = LocationServices.getFusedLocationProviderClient(ctx)
         val now = withTimeoutOrNull(12_000L) {
@@ -194,15 +195,41 @@ object M24Tools {
 
     // ---------------- weather (Open-Meteo, no key) ----------------
 
-    private val http by lazy {
+    internal val http by lazy {
         OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).build()
     }
 
-    private fun getJson(url: String): JSONObject {
+    internal fun getJson(url: String): JSONObject {
         val req = Request.Builder().url(url).header("User-Agent", "StarkFamily").build()
         return http.newCall(req).execute().use { r ->
             if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
             JSONObject(r.body?.string().orEmpty())
+        }
+    }
+
+    internal fun getArray(url: String): JSONArray {
+        val req = Request.Builder().url(url).header("User-Agent", "StarkFamily").build()
+        return http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
+            JSONArray(r.body?.string().orEmpty())
+        }
+    }
+
+    class Place(val lat: Double, val lon: Double, val label: String)
+
+    /** A city name (Open-Meteo geocoding) or, when blank, the phone's own place. Returns (place, null) or (null, why not). */
+    internal suspend fun resolvePlace(ctx: Context, city: String): Pair<Place?, String?> = withContext(Dispatchers.IO) {
+        if (city.isNotBlank()) {
+            val g = getJson("https://geocoding-api.open-meteo.com/v1/search?name=${Uri.encode(city)}&count=1&language=hi&format=json")
+            val r = g.optJSONArray("results")?.optJSONObject(0)
+                ?: return@withContext Pair<Place?, String?>(null, "'$city' नाम का शहर नहीं मिला।")
+            val label = listOf(r.optString("name"), r.optString("admin1")).filter { it.isNotBlank() }.distinct().joinToString(", ")
+            Pair<Place?, String?>(Place(r.getDouble("latitude"), r.getDouble("longitude"), label), null)
+        } else {
+            val loc = fix(ctx) ?: return@withContext Pair<Place?, String?>(
+                null, "जगह नहीं मिली। शहर का नाम बताइए (जैसे 'पुणे'), या ऐप को स्थान की अनुमति दीजिए।",
+            )
+            Pair<Place?, String?>(Place(loc.latitude, loc.longitude, "आपके यहाँ"), null)
         }
     }
 
@@ -462,9 +489,19 @@ object M24Tools {
                 steps.add(tool to (s.optJSONObject("args") ?: JSONObject()))
             }
         } else {
-            val p = PRESETS[name] ?: return fail("'$name' नाम का रूटीन नहीं है: good_night, good_morning, focus, meeting, movie, reset।")
-            title = p.title
-            p.steps.forEach { steps.add(it.first to JSONObject(it.second)) }
+            val p = PRESETS[name]
+            if (p != null) {
+                title = p.title
+                p.steps.forEach { steps.add(it.first to JSONObject(it.second)) }
+            } else {
+                val saved = SavedRoutines.get(ctx, name)
+                    ?: return fail("'$name' नाम का रूटीन नहीं है। बने-बनाए: good_night, good_morning, focus, meeting, movie, reset। अपने सहेजे हुए देखने के लिए routine_list चलाइए।")
+                title = "⭐ $name"
+                for (k in 0 until saved.length()) {
+                    val s = saved.optJSONObject(k) ?: continue
+                    steps.add(s.optString("tool") to (s.optJSONObject("args") ?: JSONObject()))
+                }
+            }
         }
         return act(Risk.LOW, "रूटीन: $title (${steps.size} काम)") { runRoutine(ctx, character, title, steps) }
     }

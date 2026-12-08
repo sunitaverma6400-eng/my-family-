@@ -245,6 +245,291 @@
       "risk": "low",
       "desc": "एक नाम से कई छोटे काम एक साथ (DND, चमक, आवाज़, टॉर्च, मीडिया, अलार्म...)। name: good_night|good_morning|focus|meeting|movie|reset, या custom (तब steps में 1-6 हल्के औज़ार)",
       "args": "{\"name\": \"good_night|good_morning|focus|meeting|movie|reset|custom\", \"steps\": [{\"tool\": \"set_dnd\", \"args\": {\"on\": true}}]}"
+    },
+    "space_today": {
+      "risk": "low",
+      "desc": "NASA की आज की अंतरिक्ष-तस्वीर (APOD) और उसका ब्योरा",
+      "args": "{}"
+    },
+    "iss_now": {
+      "risk": "low",
+      "desc": "अंतरराष्ट्रीय अंतरिक्ष स्टेशन (ISS) अभी कहाँ है: जगह, ऊँचाई, रफ़्तार",
+      "args": "{}"
+    },
+    "sky_tonight": {
+      "risk": "low",
+      "desc": "आज रात आसमान में कौन-से ग्रह दिखेंगे (दिशा, ऊँचाई, चमक), जगह के हिसाब से",
+      "args": "{\"city\": \"शहर (वैकल्पिक; ख़ाली = फ़ोन की जगह)\"}"
+    },
+    "moon_phase": {
+      "risk": "low",
+      "desc": "चाँद की आज की कला, कितना रोशन, और अगली पूर्णिमा/अमावस्या (अंदाज़न ±1 दिन)",
+      "args": "{}"
+    },
+    "planet_info": {
+      "risk": "low",
+      "desc": "ग्रह/चाँद/सूरज की जानकारी: आकार, गुरुत्व, दिन-साल की लंबाई, तापमान, चाँद",
+      "args": "{\"planet\": \"mercury|venus|earth|moon|mars|jupiter|saturn|uranus|neptune|pluto|sun\"}"
+    },
+    "weight_on_planet": {
+      "risk": "low",
+      "desc": "दूसरे ग्रह पर आपका वज़न कितना लगेगा",
+      "args": "{\"kg\": 1-500, \"planet\": \"mercury|venus|earth|moon|mars|jupiter|saturn|uranus|neptune|pluto|sun|all\"}"
+    },
+    "light_travel": {
+      "risk": "low",
+      "desc": "रोशनी को वहाँ पहुँचने में कितना समय लगता है (चाँद, सूरज, ग्रह, Voyager 1, तारे, आकाशगंगा)",
+      "args": "{\"to\": \"moon|sun|mars|jupiter|saturn|neptune|pluto|voyager1|proxima|sirius|galaxy_center|andromeda\"}"
+    },
+    "rocket_launches": {
+      "risk": "low",
+      "desc": "आने वाले रॉकेट लॉन्च: नाम, समय, कंपनी, जगह",
+      "args": "{}"
+    },
+    "asteroid_watch": {
+      "risk": "low",
+      "desc": "धरती के पास से गुज़रने वाले asteroid (NASA): आकार, दूरी, रफ़्तार",
+      "args": "{}"
+    },
+    "earthquakes_now": {
+      "risk": "low",
+      "desc": "पिछले 24 घंटे के भूकंप (USGS), सबसे बड़े पहले",
+      "args": "{\"min_mag\": 2-8}"
+    },
+    "air_quality": {
+      "risk": "low",
+      "desc": "हवा की गुणवत्ता: AQI, PM2.5, PM10 (शहर या फ़ोन की जगह से)",
+      "args": "{\"city\": \"शहर (वैकल्पिक)\"}"
+    },
+    "solar_storm": {
+      "risk": "low",
+      "desc": "सूरज के तूफ़ान और भू-चुंबकीय हालत (NOAA): Kp, G/S/R पैमाना",
+      "args": "{}"
+    },
+    "sun_times": {
+      "risk": "low",
+      "desc": "सूर्योदय, सूर्यास्त और दिन की लंबाई (कल से कितनी बदली)",
+      "args": "{\"city\": \"शहर (वैकल्पिक)\"}"
+    },
+    "species_info": {
+      "risk": "low",
+      "desc": "किसी जीव या पौधे की जानकारी और वैज्ञानिक वर्गीकरण (Wikipedia + GBIF)",
+      "args": "{\"name\": \"जीव/पौधे का नाम\", \"lang\": \"hi|en\"}"
+    },
+    "nature_nearby": {
+      "risk": "low",
+      "desc": "आपके आसपास हाल में देखे गए जीव-पौधे (iNaturalist)",
+      "args": "{\"city\": \"शहर (वैकल्पिक)\", \"kind\": \"all|birds|plants|insects|mammals|reptiles|fungi\"}"
+    },
+    "dna_translate": {
+      "risk": "low",
+      "desc": "DNA क्रम से mRNA, प्रोटीन (amino acid), GC% और उलटा पूरक निकालना (ऑफ़लाइन)",
+      "args": "{\"seq\": \"A, C, G, T अक्षरों वाला क्रम (3-300)\"}"
+    },
+    "body_facts": {
+      "risk": "low",
+      "desc": "शरीर के अंग/हिस्सों के पक्के तथ्य (ऑफ़लाइन): heart, brain, lungs, liver, kidneys, skin, bones, blood, eyes, stomach, muscles, teeth, dna, cells",
+      "args": "{\"topic\": \"heart|brain|lungs|liver|kidneys|skin|bones|blood|eyes|stomach|muscles|teeth|dna|cells\"}"
+    },
+    "drake_equation": {
+      "risk": "low",
+      "desc": "Drake समीकरण: हमारी आकाशगंगा में कितनी एलियन सभ्यताएँ हो सकती हैं (ऑफ़लाइन)",
+      "args": "{\"preset\": \"pessimistic|moderate|optimistic\", \"L\": \"सभ्यता कितने साल चले (0 = preset का)\"}"
+    },
+    "habitable_zone": {
+      "risk": "low",
+      "desc": "किसी तारे के पास रहने-लायक (पानी-वाली) दूरी का दायरा (ऑफ़लाइन)",
+      "args": "{\"star\": \"sun|proxima|trappist1|alpha_cen_a|sirius|tau_ceti|epsilon_eridani|barnards_star\"}"
+    },
+    "exoplanet_finder": {
+      "risk": "low",
+      "desc": "NASA के खोजे exoplanet: धरती-जैसे, सबसे पास, सबसे बड़े, सबसे नए",
+      "args": "{\"kind\": \"earthlike|nearest|biggest|recent\"}"
+    },
+    "fermi_paradox": {
+      "risk": "low",
+      "desc": "Fermi विरोधाभास: सब एलियन कहाँ हैं? मुख्य जवाब (ऑफ़लाइन)",
+      "args": "{}"
+    },
+    "daily_briefing": {
+      "risk": "low",
+      "desc": "सुबह की ब्रीफ़िंग एक साथ: मौसम, आज के कार्यक्रम, सूर्योदय-सूर्यास्त, बैटरी, सूचनाओं की गिनती",
+      "args": "{\"city\": \"शहर (वैकल्पिक; ख़ाली = फ़ोन की जगह)\"}"
+    },
+    "notification_digest": {
+      "risk": "low",
+      "desc": "किस ऐप से कितनी सूचनाएँ आईं (सिर्फ़ गिनती और समय; सामग्री नहीं बताता)",
+      "args": "{}"
+    },
+    "translate": {
+      "risk": "low",
+      "desc": "अनुवाद (MyMemory सेवा से, इंटरनेट चाहिए; पाठ उस सेवा को जाता है): हिंदी, English और कई भाषाएँ",
+      "args": "{\"text\": \"अनुवाद का पाठ (400 अक्षर तक)\", \"to\": \"hi|en|ur|bn|ta|te|mr|gu|pa|ml|kn|fr|de|es|ja|zh-cn|ar|ru\", \"from\": \"auto|hi|en|ur|bn|ta|te|mr|gu|pa|ml|kn|fr|de|es|ja|zh-cn|ar|ru\"}"
+    },
+    "convert_currency": {
+      "risk": "low",
+      "desc": "करेंसी बदलना (ExchangeRate-API का दिन में एक बार बदलने वाला भाव; बैंक की दर अलग होगी)",
+      "args": "{\"amount\": 1-1000000000000, \"from\": \"USD\", \"to\": \"INR\"}"
+    },
+    "play_music": {
+      "risk": "low",
+      "desc": "गाना/संगीत खोलना: Spotify, YouTube Music या YouTube में खोज (गाना अपने-आप चलेगा या नहीं यह ऐप पर निर्भर)",
+      "args": "{\"query\": \"गाना/कलाकार\", \"app\": \"auto|spotify|youtube_music|youtube\"}"
+    },
+    "compose_email": {
+      "risk": "low",
+      "desc": "ईमेल का ड्राफ़्ट खोलना (भेजना उपयोगकर्ता ख़ुद दबाता है)",
+      "args": "{\"to\": \"पता (वैकल्पिक)\", \"subject\": \"विषय\", \"body\": \"मज़मून\"}"
+    },
+    "missed_calls": {
+      "risk": "high",
+      "desc": "मिस्ड कॉल देखना: किसका, कितनी बार, कब (हर बार उपयोगकर्ता से पूछकर)",
+      "args": "{\"days\": 1-30}"
+    },
+    "expense_summary": {
+      "risk": "high",
+      "desc": "बैंक/UPI के SMS से ख़र्च-आमदनी का जोड़ (सिर्फ़ जोड़ और ऊपर के लेन-देन; SMS का पाठ नहीं बताता; हर बार पूछकर)",
+      "args": "{\"days\": 1-90}"
+    },
+    "screenshot_explain": {
+      "risk": "high",
+      "desc": "अभी की स्क्रीन का screenshot लेकर AI से समझाना। तस्वीर उपयोगकर्ता के relay और LLM को जाती है, सहेजी नहीं जाती (हर बार पूछकर)",
+      "args": "{\"question\": \"क्या जानना है (वैकल्पिक)\"}"
+    },
+    "scan_document": {
+      "risk": "high",
+      "desc": "काग़ज़/दस्तावेज़ की फ़ोटो लेकर पाठ पढ़ना और चाहें तो PDF फ़ोन में सहेजना। फ़ोटो relay और LLM को जाती है (हर बार पूछकर)",
+      "args": "{\"save_pdf\": true}"
+    },
+    "vault_save": {
+      "risk": "high",
+      "desc": "तिजोरी में गुप्त जानकारी सहेजना (सिर्फ़ 🧰 स्क्रीन से; AI को नहीं दिया जाता)",
+      "args": "{\"label\": \"नाम\", \"secret\": \"गुप्त पाठ\"}"
+    },
+    "vault_get": {
+      "risk": "high",
+      "desc": "तिजोरी से गुप्त जानकारी क्लिपबोर्ड में कॉपी करना (30 सेकंड में हट जाती है; AI को दिखती नहीं; हर बार पूछकर)",
+      "args": "{\"label\": \"नाम\"}"
+    },
+    "vault_list": {
+      "risk": "high",
+      "desc": "तिजोरी में सहेजे नामों की सूची (गुप्त पाठ नहीं; हर बार पूछकर)",
+      "args": "{}"
+    },
+    "vault_delete": {
+      "risk": "high",
+      "desc": "तिजोरी से एक चीज़ मिटाना (सिर्फ़ 🧰 स्क्रीन से)",
+      "args": "{\"label\": \"नाम\"}"
+    },
+    "schedule_tool": {
+      "risk": "high",
+      "desc": "किसी हल्के औज़ार को रोज़/कार्यदिवस/सप्ताहांत तय समय पर चलाने का नियम बनाना (नियम L1 से शुरू: समय पर सूचना में सुझाव आता है; हर बार पूछकर)",
+      "args": "{\"tool\": \"daily_briefing|routine|weather|read_calendar|sun_times|air_quality|battery_status|moon_phase|space_today|sky_tonight|notification_digest|set_dnd|set_volume|set_brightness\", \"at\": \"HH:MM\", \"repeat\": \"daily|weekdays|weekend\", \"args\": {}}"
+    },
+    "routine_save": {
+      "risk": "low",
+      "desc": "अपना रूटीन नाम देकर सहेजना (1-6 हल्के औज़ार, जैसे routine के custom steps)",
+      "args": "{\"name\": \"रूटीन का नाम\", \"steps\": [{\"tool\": \"set_dnd\", \"args\": {\"on\": true}}]}"
+    },
+    "routine_list": {
+      "risk": "low",
+      "desc": "सहेजे और बने-बनाए रूटीनों की सूची",
+      "args": "{}"
+    },
+    "routine_delete": {
+      "risk": "low",
+      "desc": "सहेजा हुआ रूटीन मिटाना",
+      "args": "{\"name\": \"रूटीन का नाम\"}"
+    },
+    "home_setup": {
+      "risk": "high",
+      "desc": "Home Assistant जोड़ना: URL (https:// या http://homeassistant.local) और long-lived token (सिर्फ़ 🧰 स्क्रीन से)",
+      "args": "{\"url\": \"https://...\", \"token\": \"...\"}"
+    },
+    "home_status": {
+      "risk": "low",
+      "desc": "Home Assistant के उपकरणों की हालत: लाइट, स्विच, पंखा, सेंसर",
+      "args": "{\"filter\": \"नाम का टुकड़ा (वैकल्पिक)\", \"domain\": \"all|light|switch|fan|climate|sensor\"}"
+    },
+    "home_control": {
+      "risk": "high",
+      "desc": "घर का उपकरण चालू/बंद/पलटना (लाइट, स्विच, पंखा) Home Assistant से (हर बार पूछकर)",
+      "args": "{\"entity\": \"नाम या entity_id\", \"action\": \"on|off|toggle\"}"
+    },
+    "mail_setup": {
+      "risk": "high",
+      "desc": "ईमेल जोड़ना (IMAP; Gmail में App Password)। सिर्फ़ 🧰 स्क्रीन से",
+      "args": "{\"host\": \"imap.gmail.com\", \"port\": 993, \"user\": \"पता\", \"password\": \"App Password\"}"
+    },
+    "mail_inbox": {
+      "risk": "high",
+      "desc": "ईमेल की सूची: अपठित या सबसे नए, भेजने वाला और विषय (सिर्फ़ पढ़ना; 'पढ़ा हुआ' चिह्नित नहीं होता; हर बार पूछकर)",
+      "args": "{\"mode\": \"unread|latest\", \"count\": 1-10}"
+    },
+    "mail_read": {
+      "risk": "high",
+      "desc": "एक ईमेल का पाठ पढ़ना (सिर्फ़ पढ़ना; हर बार पूछकर)",
+      "args": "{\"mode\": \"unread|latest\", \"which\": 1-10}"
+    },
+    "mqtt_setup": {
+      "risk": "high",
+      "desc": "MQTT broker जोड़ना। सिर्फ़ 🧰 स्क्रीन से",
+      "args": "{\"host\": \"...\", \"port\": 1883, \"user\": \"\", \"password\": \"\", \"tls\": false}"
+    },
+    "mqtt_publish": {
+      "risk": "high",
+      "desc": "MQTT विषय पर संदेश भेजना, जैसे घर के उपकरण चलाना (हर बार पूछकर)",
+      "args": "{\"topic\": \"home/light/on\", \"message\": \"ON\", \"retain\": false}"
+    },
+    "mqtt_read": {
+      "risk": "low",
+      "desc": "MQTT विषय का आख़िरी/नया संदेश पढ़ना (# और + चलते हैं)",
+      "args": "{\"topic\": \"home/temp/#\", \"wait\": 1-15}"
+    },
+    "translate_live": {
+      "risk": "low",
+      "desc": "आमने-सामने अनुवाद की स्क्रीन खोलना: दो भाषाओं के दो बटन, बोलकर अनुवाद सुनना",
+      "args": "{\"a\": \"hi|en|ur|bn|ta|te|mr|gu|pa|ml|kn|fr|de|es|ja|zh-cn|ar|ru\", \"b\": \"hi|en|ur|bn|ta|te|mr|gu|pa|ml|kn|fr|de|es|ja|zh-cn|ar|ru\"}"
+    },
+    "plugin_save": {
+      "risk": "high",
+      "desc": "अपना https web hook प्लगइन बनाना। सिर्फ़ 🧰 स्क्रीन से",
+      "args": "{\"name\": \"...\", \"url\": \"https://...{input}\", \"method\": \"get|post\", \"body\": \"{...{input}...}\", \"auth\": \"Bearer ...\"}"
+    },
+    "plugin_list": {
+      "risk": "low",
+      "desc": "बने प्लगइनों की सूची (सिर्फ़ नाम और होस्ट)",
+      "args": "{}"
+    },
+    "plugin_run": {
+      "risk": "high",
+      "desc": "एक प्लगइन चलाना; input उसी पते को जाता है (हर बार पूछकर, पता दिखाकर)",
+      "args": "{\"name\": \"...\", \"input\": \"...\"}"
+    },
+    "plugin_delete": {
+      "risk": "high",
+      "desc": "प्लगइन मिटाना। सिर्फ़ 🧰 स्क्रीन से",
+      "args": "{\"name\": \"...\"}"
+    },
+    "sync_setup": {
+      "risk": "high",
+      "desc": "sync जोड़ना: GitHub token और पासफ़्रेज़। सिर्फ़ 🧰 स्क्रीन से",
+      "args": "{\"token\": \"...\", \"passphrase\": \"...\", \"gist_id\": \"(दूसरे फ़ोन के लिए)\"}"
+    },
+    "sync_push": {
+      "risk": "high",
+      "desc": "यादों का बैकअप पासफ़्रेज़ से बंद करके निजी GitHub gist पर चढ़ाना (हर बार पूछकर)",
+      "args": "{}"
+    },
+    "sync_pull": {
+      "risk": "high",
+      "desc": "gist से बैकअप उतारकर इस फ़ोन की सारी यादें बदल देना (पुरानी की कॉपी बनती है; हर बार पूछकर)",
+      "args": "{}"
+    },
+    "offline_ai": {
+      "risk": "low",
+      "desc": "फ़ोन पर रखे मॉडल से बिना नेट के सवाल पूछना (मॉडल फ़ाइल और 4 GB+ RAM चाहिए)",
+      "args": "{\"question\": \"सवाल\"}"
     }
   },
   "permissions": {
@@ -297,7 +582,64 @@
       "read_clipboard",
       "battery_status",
       "calculate",
-      "routine"
+      "routine",
+      "space_today",
+      "iss_now",
+      "sky_tonight",
+      "moon_phase",
+      "planet_info",
+      "weight_on_planet",
+      "light_travel",
+      "rocket_launches",
+      "asteroid_watch",
+      "earthquakes_now",
+      "air_quality",
+      "solar_storm",
+      "sun_times",
+      "species_info",
+      "nature_nearby",
+      "dna_translate",
+      "body_facts",
+      "drake_equation",
+      "habitable_zone",
+      "exoplanet_finder",
+      "fermi_paradox",
+      "daily_briefing",
+      "notification_digest",
+      "translate",
+      "convert_currency",
+      "play_music",
+      "compose_email",
+      "missed_calls",
+      "expense_summary",
+      "screenshot_explain",
+      "scan_document",
+      "vault_get",
+      "vault_list",
+      "schedule_tool",
+      "routine_save",
+      "routine_list",
+      "routine_delete",
+      "home_status",
+      "home_control",
+      "vault_save",
+      "vault_delete",
+      "home_setup",
+      "mail_setup",
+      "mail_inbox",
+      "mail_read",
+      "mqtt_setup",
+      "mqtt_publish",
+      "mqtt_read",
+      "translate_live",
+      "plugin_save",
+      "plugin_list",
+      "plugin_run",
+      "plugin_delete",
+      "sync_setup",
+      "sync_push",
+      "sync_pull",
+      "offline_ai"
     ],
     "friday": [
       "set_alarm",
@@ -333,7 +675,49 @@
       "read_clipboard",
       "battery_status",
       "calculate",
-      "routine"
+      "routine",
+      "space_today",
+      "iss_now",
+      "sky_tonight",
+      "moon_phase",
+      "planet_info",
+      "weight_on_planet",
+      "light_travel",
+      "rocket_launches",
+      "asteroid_watch",
+      "earthquakes_now",
+      "air_quality",
+      "solar_storm",
+      "sun_times",
+      "species_info",
+      "nature_nearby",
+      "dna_translate",
+      "body_facts",
+      "drake_equation",
+      "habitable_zone",
+      "exoplanet_finder",
+      "fermi_paradox",
+      "daily_briefing",
+      "notification_digest",
+      "translate",
+      "convert_currency",
+      "play_music",
+      "compose_email",
+      "missed_calls",
+      "schedule_tool",
+      "routine_save",
+      "routine_list",
+      "routine_delete",
+      "home_status",
+      "home_control",
+      "mail_inbox",
+      "mail_read",
+      "mqtt_publish",
+      "mqtt_read",
+      "translate_live",
+      "plugin_list",
+      "plugin_run",
+      "offline_ai"
     ],
     "edith": [
       "torch",
@@ -356,7 +740,23 @@
       "get_location",
       "weather",
       "battery_status",
-      "calculate"
+      "calculate",
+      "earthquakes_now",
+      "air_quality",
+      "solar_storm",
+      "sun_times",
+      "iss_now",
+      "space_today",
+      "moon_phase",
+      "asteroid_watch",
+      "sky_tonight",
+      "notification_digest",
+      "screenshot_explain",
+      "scan_document",
+      "translate",
+      "convert_currency",
+      "mqtt_read",
+      "offline_ai"
     ],
     "dume": [
       "torch",
@@ -378,7 +778,21 @@
       "search_in_app",
       "battery_status",
       "calculate",
-      "read_clipboard"
+      "read_clipboard",
+      "planet_info",
+      "weight_on_planet",
+      "light_travel",
+      "moon_phase",
+      "dna_translate",
+      "body_facts",
+      "drake_equation",
+      "fermi_paradox",
+      "space_today",
+      "species_info",
+      "translate",
+      "convert_currency",
+      "play_music",
+      "translate_live"
     ],
     "u": [
       "torch",
@@ -400,7 +814,21 @@
       "search_in_app",
       "battery_status",
       "calculate",
-      "read_clipboard"
+      "read_clipboard",
+      "planet_info",
+      "weight_on_planet",
+      "light_travel",
+      "moon_phase",
+      "dna_translate",
+      "body_facts",
+      "drake_equation",
+      "fermi_paradox",
+      "space_today",
+      "species_info",
+      "translate",
+      "convert_currency",
+      "play_music",
+      "translate_live"
     ],
     "vision": [
       "remember_fact",
@@ -409,7 +837,26 @@
       "ask_family",
       "recall",
       "add_note",
-      "calculate"
+      "calculate",
+      "space_today",
+      "iss_now",
+      "moon_phase",
+      "planet_info",
+      "weight_on_planet",
+      "light_travel",
+      "rocket_launches",
+      "asteroid_watch",
+      "earthquakes_now",
+      "solar_storm",
+      "species_info",
+      "dna_translate",
+      "body_facts",
+      "drake_equation",
+      "habitable_zone",
+      "exoplanet_finder",
+      "fermi_paradox",
+      "translate",
+      "convert_currency"
     ],
     "ultron": [
       "remember_fact",
@@ -434,7 +881,20 @@
       "ask_family",
       "recall",
       "add_note",
-      "weather"
+      "weather",
+      "air_quality",
+      "sun_times",
+      "moon_phase"
     ]
-  }
+  },
+  "screen_only": [
+    "vault_save",
+    "vault_delete",
+    "home_setup",
+    "mail_setup",
+    "mqtt_setup",
+    "plugin_save",
+    "plugin_delete",
+    "sync_setup"
+  ]
 }

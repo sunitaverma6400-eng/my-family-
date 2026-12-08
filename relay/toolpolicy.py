@@ -23,9 +23,10 @@ CONSEQUENTIAL = frozenset({
 })
 
 TIMEOUTS = {"screen_task": 300, "research": 40, "ask_family": 55, "camera_look": 30, "organise_downloads": 60,
-            "find_file": 20, "search_in_app": 30, "delegate": 55, "weather": 20, "get_location": 25, "routine": 30}
+            "find_file": 20, "search_in_app": 30, "delegate": 55, "weather": 20, "get_location": 25, "routine": 30, "exoplanet_finder": 25, "nature_nearby": 25, "species_info": 25, "translate": 20, "convert_currency": 15, "daily_briefing": 40, "scan_document": 30,
+            "screenshot_explain": 30, "expense_summary": 30, "home_control": 15, "home_status": 15, "mail_inbox": 30, "mail_read": 30, "mqtt_publish": 15, "mqtt_read": 25, "offline_ai": 130, "sync_push": 60, "sync_pull": 60, "plugin_run": 30}
 RATES = {"screen_task": 4, "research": 6, "ask_family": 6, "delegate": 6, "camera_look": 6, "set_alarm": 10,
-         "set_timer": 10, "set_reminder": 10, "routine": 6, "weather": 10}
+         "set_timer": 10, "set_reminder": 10, "routine": 6, "weather": 10, "rocket_launches": 4, "space_today": 6, "asteroid_watch": 6, "translate": 12, "convert_currency": 10, "play_music": 10, "schedule_tool": 4, "mail_inbox": 6, "mail_read": 6, "mqtt_publish": 10, "offline_ai": 4, "sync_push": 3, "sync_pull": 3}
 
 
 def policy(name, reg):

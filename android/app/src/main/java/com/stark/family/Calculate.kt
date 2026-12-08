@@ -17,7 +17,7 @@ import java.math.RoundingMode
 object Calculate {
     data class Out(val ok: Boolean, val text: String)
 
-    private const val CURRENCY_HINT = "करेंसी के भाव रोज़ बदलते हैं, इसलिए मैं अंदाज़ा नहीं लगाता। 'खोजकर बताओ' (research) से आज का भाव पूछिए।"
+    private const val CURRENCY_HINT = "करेंसी के लिए 'convert_currency' औज़ार है (🧰 में 'करेंसी बदलो'): वह ताज़ा भाव से बदलता है, मैं यहाँ अंदाज़ा नहीं लगाता।"
 
     fun run(raw: String): Out {
         val e = clean(raw)

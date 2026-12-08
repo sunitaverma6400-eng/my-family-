@@ -13,8 +13,8 @@ android {
         applicationId = "com.stark.family"
         minSdk = 26
         targetSdk = 34
-        versionCode = 38
-        versionName = "1.15.0"
+        versionCode = 41
+        versionName = "1.18.0"
         // Filament ships native libraries for four CPUs; real phones need only these two (keeps the APK smaller)
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -74,6 +74,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // M27 offline_ai: Google's on-device LLM runtime. The app reaches it by reflection, so deleting this one line still builds (the tool then says the engine is missing).
+    implementation("com.google.mediapipe:tasks-genai:0.10.27")
     // M22: GPU 3D for your own .glb models (Google Filament)
     implementation("com.google.android.filament:filament-android:1.52.0")
     implementation("com.google.android.filament:gltfio-android:1.52.0")

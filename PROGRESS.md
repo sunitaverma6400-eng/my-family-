@@ -149,10 +149,24 @@
 - **संख्या और समय के शब्द:** हिंदी और अंग्रेज़ी में 1 से 99, "seven thirty", "half past seven", "सात बजकर तीस मिनट", "सात बजने में दस मिनट", "o'clock"। अनिश्चित समय पर ऐप पहले पूछता है, अंदाज़ा नहीं लगाता।
 - Relay के 324 tests और Java port के 124 वाक्य पास; Kotlin यहाँ compile नहीं हुआ।
 
+## M27: 15 और औज़ार: ईमेल (IMAP), MQTT, प्लगइन, sync, फ़ोन-पर-AI, लाइव अनुवाद (v1.18.0, relay m27)
+औज़ार 91 से 106। `mail_setup/inbox/read`, `mqtt_setup/publish/read`, `plugin_save/list/run/delete`, `sync_setup/push/pull`, `offline_ai`, `translate_live`। अब `screen_only` औज़ार 8 हैं (लॉगिन/token सिर्फ़ 🧰 स्क्रीन से)। पूरा ब्योरा, सीमाएँ और फ़ोन-जाँच `CHANGELOG.md` के M27 में। **relay भी बदला है, Render पर redeploy ज़रूरी।**
+
+## M26: 21 और औज़ार: ब्रीफ़िंग, अनुवाद, करेंसी, कॉल/SMS, स्कैन, तिजोरी, शेड्यूल, रूटीन, Home Assistant (v1.17.0, relay m26)
+औज़ार 70 से 91। नई अनुमतियाँ: कॉल-लॉग और SMS पढ़ना (Setup में)। `vault_save`, `vault_delete`, `home_setup` सिर्फ़ 🧰 स्क्रीन से (relay में `screen_only`)। न बना: Gmail पढ़ना (OAuth), MQTT। पूरा ब्योरा, सीमाएँ और फ़ोन-जाँच `CHANGELOG.md` के M26 में। **relay भी बदला है, Render पर redeploy ज़रूरी।**
+
+## M25: 21 नए औज़ार, अंतरिक्ष/धरती/जीव/एलियन (v1.16.0, relay m25)
+औज़ार 49 से 70 (9 ऑफ़लाइन + `sky_tonight` की ऑफ़लाइन गणित, बाक़ी मुफ़्त API से)। पूरा ब्योरा, सीमाएँ और फ़ोन-जाँच `CHANGELOG.md` के M25 में; तालिका `docs/TOOLS.md` में। **relay भी बदला है, Render पर redeploy ज़रूरी।**
+
 ## M24: 9 नए औज़ार (v1.15.0, relay m24)
 औज़ार 40 से 49: `get_location`, `weather`, `navigate`, `read_calendar`, `find_contact`, `read_clipboard`, `battery_status`, `calculate`, `routine`। पूरा ब्योरा, सुरक्षा के नियम और फ़ोन-जाँच की सूची `CHANGELOG.md` के M24 में; तालिका `docs/TOOLS.md` में। **relay भी बदला है, Render पर redeploy ज़रूरी।**
 
-## अभी के छोटे बाक़ी काम
-- Gemini की key ठीक करना (backup provider), OpenRouter का free model चुनना।
-- याद ढूँढने में embedding, database encryption (PDF में optional)।
-- Quick Settings tile, app shortcut, voice wake, Level-2 स्वचालित काम आदि (आगे के milestones में)।
+## अभी के छोटे बाक़ी काम (M27 पर जाँचकर सुधारी हुई सूची)
+पुरानी सूची आधी बासी थी। इनमें से ये **पहले ही बन चुके हैं** (CHANGELOG में देखिए): Quick Settings tile (`SummonTileService`), app shortcuts, voice wake ("Friday!" जैसे नाम सुनना, `WakeService`), याद ढूँढने में embedding (hybrid retrieval), और AES-GCM से बंद बैकअप।
+जो सच में बाक़ी है:
+- Gemini की key और OpenRouter का free model: यह कोड नहीं, Render की environment settings हैं (`relay/` की config)।
+- याद का **database ख़ुद** (फ़ोन पर रखी फ़ाइल) बंद नहीं है; सिर्फ़ बैकअप और sync की फ़ाइल बंद होती है।
+- Gmail में Google से "Sign in" (OAuth) नहीं बना; उसकी जगह IMAP से पढ़ना (`mail_inbox`, `mail_read`) बना है।
+- plugin अभी सिर्फ़ https web hook हैं (कोई अलग कोड-पैकेज या दुकान नहीं)।
+- sync अभी सिर्फ़ यादों का है, ऐप की बाक़ी सेटिंग का नहीं।
+

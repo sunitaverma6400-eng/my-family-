@@ -124,6 +124,14 @@ private fun perms(): List<Perm> = listOf(
         { granted(it, Manifest.permission.SEND_SMS) }, runtime = arrayOf(Manifest.permission.SEND_SMS),
     ),
     Perm(
+        "कॉल-लॉग पढ़ना", "सिर्फ़ 'मिस्ड कॉल बताओ' के लिए। हर बार पहले आपसे पूछा जाता है; कॉल का कुछ भी कहीं सहेजा या भेजा नहीं जाता।",
+        { granted(it, Manifest.permission.READ_CALL_LOG) }, runtime = arrayOf(Manifest.permission.READ_CALL_LOG),
+    ),
+    Perm(
+        "SMS पढ़ना (ख़र्च का हिसाब)", "सिर्फ़ 'इस महीने कितना ख़र्च हुआ' के लिए। हर बार पूछकर सिर्फ़ बैंक/UPI के संदेशों का जोड़ निकलता है; SMS का पाठ कहीं भेजा या दिखाया नहीं जाता।",
+        { granted(it, Manifest.permission.READ_SMS) }, runtime = arrayOf(Manifest.permission.READ_SMS),
+    ),
+    Perm(
         "जगह (घर / बाहर)", "'घर पहुँचते ही…' जैसे नियम के लिए। हमेशा-वाली जगह की अनुमति ऐप की सेटिंग में 'Allow all the time' से मिलती है।",
         { granted(it, Manifest.permission.ACCESS_FINE_LOCATION) }, runtime = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
     ),

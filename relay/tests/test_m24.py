@@ -18,7 +18,7 @@ def one(name, args, who="jarvis"):
 
 class M24Tools(unittest.TestCase):
     def test_registered_validated_and_given_to_jarvis(self):
-        self.assertEqual(len(T.REG["tools"]), 49)
+        self.assertGreaterEqual(len(T.REG["tools"]), 49)
         for n in NEW:
             self.assertIn(n, T.REG["tools"])
             self.assertIn(n, T.VALIDATORS)
@@ -56,7 +56,9 @@ class M24Tools(unittest.TestCase):
     def test_routine_presets(self):
         for name in T.ROUTINE_PRESETS:
             self.assertEqual(one("routine", {"name": name})[0][0]["args"], {"name": name})
-        self.assertFalse(one("routine", {"name": "dance"})[0])
+        # any other plain name is a routine saved on the phone; the phone says if it does not exist
+        self.assertEqual(one("routine", {"name": "dance"})[0][0]["args"], {"name": "dance"})
+        self.assertFalse(one("routine", {"name": "a;b"})[0])
         self.assertFalse(one("routine", {})[0])
 
     def test_routine_custom_steps(self):

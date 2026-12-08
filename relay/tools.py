@@ -146,11 +146,7 @@ ROUTINE_STEP_TOOLS = ("set_alarm", "set_timer", "set_reminder", "set_dnd", "set_
                       "torch", "media_control", "open_app")
 
 
-def _routine(a):
-    name = _choice(a.get("name"), ROUTINE_PRESETS + ("custom",))
-    if name != "custom":
-        return {"name": name}
-    steps = a.get("steps")
+def _routine_steps(steps):
     if not isinstance(steps, list) or not 1 <= len(steps) <= 6:
         raise ValueError("bad steps")
     clean = []
@@ -161,7 +157,31 @@ def _routine(a):
         clean.append({"tool": s["tool"], "args": VALIDATORS[s["tool"]](args if isinstance(args, dict) else {})})
     if any(c["tool"] == "open_app" for c in clean[:-1]):
         raise ValueError("open_app must be last")
-    return {"name": "custom", "steps": clean}
+    return clean
+
+
+def _routine_name(v):
+    s = _str(v, 30)
+    if not re.fullmatch(r"[\w\u0900-\u097F -]{1,30}", s):
+        raise ValueError("bad routine name")
+    return s
+
+
+def _routine(a):
+    name = _routine_name(a.get("name"))
+    key = name.lower()
+    if key in ROUTINE_PRESETS:
+        return {"name": key}
+    if key == "custom":
+        return {"name": "custom", "steps": _routine_steps(a.get("steps"))}
+    return {"name": name}  # a routine the user saved on the phone; the phone says if it does not exist
+
+
+def _routine_save(a):
+    name = _routine_name(a.get("name"))
+    if name.lower() in ROUTINE_PRESETS + ("custom",):
+        raise ValueError("reserved name")
+    return {"name": name, "steps": _routine_steps(a.get("steps"))}
 
 
 VALIDATORS.update({
@@ -178,6 +198,249 @@ VALIDATORS.update({
 })
 
 
+# ---- M25: space, Earth, biology, alien tools ----
+PLANETS = ("mercury", "venus", "earth", "moon", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto", "sun")
+LIGHT_TARGETS = ("moon", "sun", "mars", "jupiter", "saturn", "neptune", "pluto", "voyager1", "proxima", "sirius",
+                 "galaxy_center", "andromeda")
+BODY_TOPICS = ("heart", "brain", "lungs", "liver", "kidneys", "skin", "bones", "blood", "eyes", "stomach", "muscles",
+               "teeth", "dna", "cells")
+HZ_STARS = ("sun", "proxima", "trappist1", "alpha_cen_a", "sirius", "tau_ceti", "epsilon_eridani", "barnards_star")
+NATURE_KINDS = ("all", "birds", "plants", "insects", "mammals", "reptiles", "fungi")
+
+
+def _dna(v):
+    if not isinstance(v, str):
+        raise ValueError("not text")
+    s = re.sub(r"\s+", "", v).upper()
+    if not re.fullmatch(r"[ACGTU]{3,300}", s) or ("T" in s and "U" in s):
+        raise ValueError("bad sequence")
+    return s
+
+
+VALIDATORS.update({
+    "space_today": lambda a: {},
+    "iss_now": lambda a: {},
+    "sky_tonight": lambda a: {"city": _str(a.get("city"), 60, required=False)},
+    "moon_phase": lambda a: {},
+    "planet_info": lambda a: {"planet": _choice(a.get("planet", "earth"), PLANETS)},
+    "weight_on_planet": lambda a: {"kg": _int(a.get("kg", 60), 1, 500),
+                                   "planet": _choice(a.get("planet", "all"), PLANETS + ("all",))},
+    "light_travel": lambda a: {"to": _choice(a.get("to"), LIGHT_TARGETS)},
+    "rocket_launches": lambda a: {},
+    "asteroid_watch": lambda a: {},
+    "earthquakes_now": lambda a: {"min_mag": _int(a.get("min_mag", 4), 2, 8)},
+    "air_quality": lambda a: {"city": _str(a.get("city"), 60, required=False)},
+    "solar_storm": lambda a: {},
+    "sun_times": lambda a: {"city": _str(a.get("city"), 60, required=False)},
+    "species_info": lambda a: {"name": _str(a.get("name"), 60), "lang": _choice(a.get("lang", "hi"), ("hi", "en"))},
+    "nature_nearby": lambda a: {"city": _str(a.get("city"), 60, required=False),
+                                "kind": _choice(a.get("kind", "all"), NATURE_KINDS)},
+    "dna_translate": lambda a: {"seq": _dna(a.get("seq"))},
+    "body_facts": lambda a: {"topic": _choice(a.get("topic"), BODY_TOPICS)},
+    "drake_equation": lambda a: {"preset": _choice(a.get("preset", "moderate"), ("pessimistic", "moderate", "optimistic")),
+                                 "L": _int(a.get("L", 0), 0, 10000000)},
+    "habitable_zone": lambda a: {"star": _choice(a.get("star", "sun"), HZ_STARS)},
+    "exoplanet_finder": lambda a: {"kind": _choice(a.get("kind", "earthlike"), ("earthlike", "nearest", "biggest", "recent"))},
+    "fermi_paradox": lambda a: {},
+})
+
+
+# ---- M26: briefing, translate, currency, music, mail, calls, SMS spending, vision, vault, schedule, home ----
+LANGS = ("hi", "en", "ur", "bn", "ta", "te", "mr", "gu", "pa", "ml", "kn", "fr", "de", "es", "ja", "zh-cn", "ar", "ru")
+SCHEDULABLE = ("daily_briefing", "routine", "weather", "read_calendar", "sun_times", "air_quality", "battery_status",
+               "moon_phase", "space_today", "sky_tonight", "notification_digest", "set_dnd", "set_volume", "set_brightness")
+
+
+def _num(v, lo, hi):
+    if isinstance(v, bool):
+        raise ValueError("not a number")
+    if isinstance(v, str):
+        v = float(v.strip().replace(",", ""))
+    if not isinstance(v, (int, float)) or v != v or not (lo <= v <= hi):
+        raise ValueError("number out of range")
+    return float(v)
+
+
+def _text(v, maxlen, required=True):
+    """Like _str but keeps line breaks (mail bodies)."""
+    if v is None or v == "":
+        if required:
+            raise ValueError("missing text")
+        return ""
+    if not isinstance(v, str):
+        raise ValueError("not text")
+    v = v.strip()
+    if required and not v:
+        raise ValueError("missing text")
+    return v[:maxlen]
+
+
+def _code(v):
+    if not isinstance(v, str) or not re.fullmatch(r"[A-Za-z]{3}", v.strip()):
+        raise ValueError("bad currency code")
+    return v.strip().upper()
+
+
+def _email_or_blank(v):
+    if v is None or v == "":
+        return ""
+    if not isinstance(v, str) or not re.fullmatch(r"[^@\s,;]{1,64}@[^@\s,;]{1,120}\.[^@\s,;]{2,}", v.strip()):
+        raise ValueError("bad email")
+    return v.strip()
+
+
+def _hhmm(v):
+    m = re.fullmatch(r"\s*([01]?\d|2[0-3]):([0-5]\d)\s*", v) if isinstance(v, str) else None
+    if not m:
+        raise ValueError("bad time")
+    return "%02d:%s" % (int(m.group(1)), m.group(2))
+
+
+def _schedule(a):
+    tool = _choice(a.get("tool"), SCHEDULABLE)
+    args = a.get("args")
+    return {"tool": tool, "at": _hhmm(a.get("at")),
+            "repeat": _choice(a.get("repeat", "daily"), ("daily", "weekdays", "weekend")),
+            "args": VALIDATORS[tool](args if isinstance(args, dict) else {})}
+
+
+def _ha_url(v):
+    if not isinstance(v, str):
+        raise ValueError("bad url")
+    s = v.strip().rstrip("/")
+    if not (re.fullmatch(r"https://[^\s/]{3,150}(:\d{1,5})?(/[^\s]{0,100})?", s)
+            or re.fullmatch(r"http://homeassistant\.local(:\d{1,5})?", s)):
+        raise ValueError("only https:// or http://homeassistant.local")
+    return s
+
+
+def _ha_token(v):
+    if not isinstance(v, str) or not re.fullmatch(r"[A-Za-z0-9._~+/=-]{20,600}", v.strip()):
+        raise ValueError("bad token")
+    return v.strip()
+
+
+VALIDATORS.update({
+    "daily_briefing": lambda a: {"city": _str(a.get("city"), 60, required=False)},
+    "notification_digest": lambda a: {},
+    "translate": lambda a: {"text": _text(a.get("text"), 400), "to": _choice(a.get("to"), LANGS),
+                            "from": _choice(a.get("from", "auto"), ("auto",) + LANGS)},
+    "convert_currency": lambda a: {"amount": _num(a.get("amount", 1), 0.0001, 1e12), "from": _code(a.get("from")),
+                                   "to": _code(a.get("to"))},
+    "play_music": lambda a: {"query": _str(a.get("query"), 100),
+                             "app": _choice(a.get("app", "auto"), ("auto", "spotify", "youtube_music", "youtube"))},
+    "compose_email": lambda a: {"to": _email_or_blank(a.get("to")), "subject": _str(a.get("subject"), 150, required=False),
+                                "body": _text(a.get("body"), 1500, required=False)},
+    "missed_calls": lambda a: {"days": _int(a.get("days", 7), 1, 30)},
+    "expense_summary": lambda a: {"days": _int(a.get("days", 30), 1, 90)},
+    "screenshot_explain": lambda a: {"question": _str(a.get("question"), 200, required=False)},
+    "scan_document": lambda a: {"save_pdf": _bool(a.get("save_pdf", True))},
+    "vault_save": lambda a: {"label": _str(a.get("label"), 40), "secret": _text(a.get("secret"), 500)},
+    "vault_get": lambda a: {"label": _str(a.get("label"), 40)},
+    "vault_list": lambda a: {},
+    "vault_delete": lambda a: {"label": _str(a.get("label"), 40)},
+    "schedule_tool": _schedule,
+    "routine_save": _routine_save,
+    "routine_list": lambda a: {},
+    "routine_delete": lambda a: {"name": _routine_name(a.get("name"))},
+    "home_setup": lambda a: {"url": _ha_url(a.get("url")), "token": _ha_token(a.get("token"))},
+    "home_status": lambda a: {"filter": _str(a.get("filter"), 60, required=False),
+                              "domain": _choice(a.get("domain", "all"), ("all", "light", "switch", "fan", "climate", "sensor"))},
+    "home_control": lambda a: {"entity": _str(a.get("entity"), 80), "action": _choice(a.get("action"), ("on", "off", "toggle"))},
+})
+
+
+# ---- M27: mail, MQTT, plugins, sync, offline AI, live interpreter ----
+def _host(v):
+    if not isinstance(v, str) or not re.fullmatch(r"[A-Za-z0-9]([A-Za-z0-9.-]{1,98}[A-Za-z0-9])?", v.strip()):
+        raise ValueError("bad host")
+    return v.strip()
+
+
+def _ascii_secret(v, lo, hi, drop_spaces=True):
+    """App passwords are shown in groups ("abcd efgh ..."), so spaces are dropped for those; a token must not contain any."""
+    if not isinstance(v, str):
+        raise ValueError("bad secret")
+    s = v.replace(" ", "") if drop_spaces else v.strip()
+    if not (lo <= len(s) <= hi) or not all(33 <= ord(c) <= 126 for c in s):
+        raise ValueError("bad secret")
+    return s
+
+
+def _port(v, default):
+    return _int(default if v is None else v, 1, 65535)
+
+
+def _topic(v, wildcards):
+    if not isinstance(v, str):
+        raise ValueError("bad topic")
+    s = v.strip()
+    pat = r"[A-Za-z0-9/_.$+#-]{1,150}" if wildcards else r"[A-Za-z0-9/_.$-]{1,150}"
+    if not re.fullmatch(pat, s) or s.startswith("$SYS") and not wildcards:
+        raise ValueError("bad topic")
+    if wildcards and ("#" in s and not (s == "#" or s.endswith("/#"))):
+        raise ValueError("bad topic")
+    return s
+
+
+def _https_url(v):
+    if not isinstance(v, str):
+        raise ValueError("bad url")
+    s = v.strip()
+    if not re.fullmatch(r"https://[A-Za-z0-9]([A-Za-z0-9.-]{1,98}[A-Za-z0-9])?(:\d{1,5})?(/[^\s]{0,250})?", s):
+        raise ValueError("only https:// addresses")
+    return s
+
+
+def _auth_header(v):
+    if v is None or v == "":
+        return ""
+    if not isinstance(v, str) or not re.fullmatch(r"[\x21-\x7e ]{1,200}", v.strip()):
+        raise ValueError("bad auth header")
+    return v.strip()
+
+
+def _plugin_name(v):
+    s = _str(v, 30)
+    if not re.fullmatch(r"[\w\u0900-\u097F -]{1,30}", s):
+        raise ValueError("bad plugin name")
+    return s
+
+
+def _gist_id(v):
+    if v is None or v == "":
+        return ""
+    if not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{20,40}", v.strip()):
+        raise ValueError("bad gist id")
+    return v.strip()
+
+
+VALIDATORS.update({
+    "mail_setup": lambda a: {"host": _host(a.get("host", "imap.gmail.com")), "port": _port(a.get("port"), 993),
+                             "user": _str(a.get("user"), 100), "password": _ascii_secret(a.get("password"), 8, 64)},
+    "mail_inbox": lambda a: {"mode": _choice(a.get("mode", "unread"), ("unread", "latest")), "count": _int(a.get("count", 5), 1, 10)},
+    "mail_read": lambda a: {"mode": _choice(a.get("mode", "unread"), ("unread", "latest")), "which": _int(a.get("which", 1), 1, 10)},
+    "mqtt_setup": lambda a: {"host": _host(a.get("host")), "port": _port(a.get("port"), 1883),
+                             "user": _str(a.get("user"), 64, required=False),
+                             "password": _text(a.get("password"), 64, required=False), "tls": _bool(a.get("tls", False))},
+    "mqtt_publish": lambda a: {"topic": _topic(a.get("topic"), False), "message": _text(a.get("message"), 500),
+                               "retain": _bool(a.get("retain", False))},
+    "mqtt_read": lambda a: {"topic": _topic(a.get("topic"), True), "wait": _int(a.get("wait", 5), 1, 15)},
+    "translate_live": lambda a: {"a": _choice(a.get("a", "hi"), LANGS), "b": _choice(a.get("b", "en"), LANGS)},
+    "plugin_save": lambda a: {"name": _plugin_name(a.get("name")), "url": _https_url(a.get("url")),
+                              "method": _choice(a.get("method", "get"), ("get", "post")),
+                              "body": _text(a.get("body"), 500, required=False), "auth": _auth_header(a.get("auth"))},
+    "plugin_list": lambda a: {},
+    "plugin_run": lambda a: {"name": _plugin_name(a.get("name")), "input": _text(a.get("input"), 300, required=False)},
+    "plugin_delete": lambda a: {"name": _plugin_name(a.get("name"))},
+    "sync_setup": lambda a: {"token": _ascii_secret(a.get("token"), 20, 255, drop_spaces=False), "passphrase": _text(a.get("passphrase"), 100),
+                             "gist_id": _gist_id(a.get("gist_id"))},
+    "sync_push": lambda a: {},
+    "sync_pull": lambda a: {},
+    "offline_ai": lambda a: {"question": _str(a.get("question"), 400)},
+})
+
+
 def allowed_for(character, requested, reg=None):
     """Tools this character may use AND the app says it can run."""
     reg = reg or REG
@@ -185,7 +448,8 @@ def allowed_for(character, requested, reg=None):
     if not isinstance(requested, list):
         return []
     req = {str(x) for x in requested}
-    return [t for t in perm if t in req and t in reg["tools"] and t in VALIDATORS]
+    typed_by_hand = set(reg.get("screen_only", []))  # secrets and logins: only ever typed on the phone's own screen, never via the AI
+    return [t for t in perm if t in req and t in reg["tools"] and t in VALIDATORS and t not in typed_by_hand]
 
 
 def describe(names, reg=None):
