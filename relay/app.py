@@ -44,6 +44,7 @@ VERSION = contract.RELAY_VERSION  # shown at /health and /version: confirms whic
 
 def create_app(router=None, personas=None, token=None, token_next=None, metrics_clock=time.time):
     app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_BODY_MB", "12")) * 1024 * 1024  # base64 audio/photos fit; anything bigger gets 413
     app.json.ensure_ascii = False  # keep Devanagari readable in responses and logs
     personas = personas or load_personas()
     router = router or Router(load_config(), state_path=os.environ.get("STATE_PATH", os.path.join(BASE, "state.json")))
@@ -131,7 +132,11 @@ def create_app(router=None, personas=None, token=None, token_next=None, metrics_
         """Last tool decisions (what was proposed / dropped and why). No argument content is ever kept."""
         if (r := guard()) is not None:
             return r
-        return jsonify(rows=audit.recent(int(request.args.get("n", 100) or 100)))
+        try:
+            n = max(1, min(500, int(request.args.get("n", 100) or 100)))
+        except (TypeError, ValueError):
+            n = 100
+        return jsonify(rows=audit.recent(n))
 
     @app.post("/orchestrate/plan")
     def orchestrate_plan():

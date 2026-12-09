@@ -1,5 +1,11 @@
 # Changelog
 
+## m27-fix1 (security review fixes)
+- Android: `Character.` -> `java.lang.Character.` in ImapLite.kt / M26Tools.kt (the project's own `Character` class hid Java's; this was the build error).
+- Android: APP_TOKEN now lives in the Keystore-backed Vault (an old plain-text token is moved over on first read).
+- Relay: request body limit (MAX_BODY_MB, default 12) -> 413 instead of memory exhaustion on Render free.
+- Relay: /audit?n= no longer 500s on a non-numeric value (clamped to 1..500).
+
 ## M27 — 🧰 15 और औज़ार: ईमेल, MQTT, प्लगइन, sync, फ़ोन पर चलने वाला AI, लाइव अनुवाद (app 1.18.0 / code 41; **relay m27**)
 
 **Kotlin यहाँ compile नहीं हुआ।** पहली जाँच GitHub Actions build, फिर फ़ोन।

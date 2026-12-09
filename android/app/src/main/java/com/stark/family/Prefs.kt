@@ -9,15 +9,46 @@ import java.util.Locale
 private val LANGS = setOf("hi", "en", "hinglish", "auto")
 
 class Prefs(ctx: Context) {
-    private val sp = ctx.getSharedPreferences("stark_prefs", Context.MODE_PRIVATE)
+    private companion object {
+        /** Shared by every Prefs instance in this process, so a new token saved in Settings reaches the services at once. */
+        @Volatile var cachedToken: String? = null
+    }
+    private val app = ctx.applicationContext
+    private val sp = app.getSharedPreferences("stark_prefs", Context.MODE_PRIVATE)
 
     var relayUrl: String
         get() = sp.getString("relay_url", "") ?: ""
         set(v) { sp.edit().putString("relay_url", v.trim()).apply() }
 
+    /** APP_TOKEN is kept in the Keystore-backed Vault. An old plain-text token is moved over on first read. */
     var token: String
-        get() = sp.getString("token", "") ?: ""
-        set(v) { sp.edit().putString("token", v.trim()).apply() }
+        get() {
+            cachedToken?.let { return it }
+            val v = try {
+                Vault.get(app, "__app_token") ?: run {
+                    val legacy = sp.getString("token", "") ?: ""
+                    if (legacy.isNotBlank()) {
+                        Vault.put(app, "__app_token", legacy)
+                        sp.edit().remove("token").apply()
+                    }
+                    legacy
+                }
+            } catch (e: Exception) {
+                sp.getString("token", "") ?: ""
+            }
+            cachedToken = v
+            return v
+        }
+        set(v) {
+            val t = v.trim()
+            cachedToken = t
+            try {
+                Vault.put(app, "__app_token", t)
+                sp.edit().remove("token").apply()
+            } catch (e: Exception) {
+                sp.edit().putString("token", t).apply()
+            }
+        }
 
     /** How many screen-task steps are allowed before the agent must stop (default 30). */
     var agentMaxSteps: Int

@@ -289,21 +289,21 @@ object M26Tools {
         var i = 0
         while (i < text.length) {
             val cp = text.codePointAt(i)
-            i += Character.charCount(cp)
-            if (!Character.isLetter(cp)) continue
-            val lang = when (Character.UnicodeScript.of(cp)) {
-                Character.UnicodeScript.DEVANAGARI -> "hi"
-                Character.UnicodeScript.BENGALI -> "bn"
-                Character.UnicodeScript.TAMIL -> "ta"
-                Character.UnicodeScript.TELUGU -> "te"
-                Character.UnicodeScript.GUJARATI -> "gu"
-                Character.UnicodeScript.GURMUKHI -> "pa"
-                Character.UnicodeScript.MALAYALAM -> "ml"
-                Character.UnicodeScript.KANNADA -> "kn"
-                Character.UnicodeScript.ARABIC -> "ur"
-                Character.UnicodeScript.HAN -> "zh-cn"
-                Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA -> "ja"
-                Character.UnicodeScript.CYRILLIC -> "ru"
+            i += java.lang.Character.charCount(cp)
+            if (!java.lang.Character.isLetter(cp)) continue
+            val lang = when (java.lang.Character.UnicodeScript.of(cp)) {
+                java.lang.Character.UnicodeScript.DEVANAGARI -> "hi"
+                java.lang.Character.UnicodeScript.BENGALI -> "bn"
+                java.lang.Character.UnicodeScript.TAMIL -> "ta"
+                java.lang.Character.UnicodeScript.TELUGU -> "te"
+                java.lang.Character.UnicodeScript.GUJARATI -> "gu"
+                java.lang.Character.UnicodeScript.GURMUKHI -> "pa"
+                java.lang.Character.UnicodeScript.MALAYALAM -> "ml"
+                java.lang.Character.UnicodeScript.KANNADA -> "kn"
+                java.lang.Character.UnicodeScript.ARABIC -> "ur"
+                java.lang.Character.UnicodeScript.HAN -> "zh-cn"
+                java.lang.Character.UnicodeScript.HIRAGANA, java.lang.Character.UnicodeScript.KATAKANA -> "ja"
+                java.lang.Character.UnicodeScript.CYRILLIC -> "ru"
                 else -> "en"
             }
             count[lang] = (count[lang] ?: 0) + 1

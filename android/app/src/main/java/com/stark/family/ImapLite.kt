@@ -299,7 +299,7 @@ object ImapLite {
         s = s.replace(Regex("(?i)<br\\s*/?>|</p>|</div>|</tr>|</li>|</h[1-6]>"), "\n")
         s = s.replace(Regex("<[^>]+>"), " ")
         s = s.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
-        s = Regex("&#(\\d{1,6});").replace(s) { m -> String(Character.toChars(m.groupValues[1].toInt().coerceIn(32, 0x10FFFF))) }
+        s = Regex("&#(\\d{1,6});").replace(s) { m -> String(java.lang.Character.toChars(m.groupValues[1].toInt().coerceIn(32, 0x10FFFF))) }
         return s.lines().map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() }.joinToString("\n")
     }
 
